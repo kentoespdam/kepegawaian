@@ -1,6 +1,7 @@
 package id.perumdamts.kepegawaian.services.cuti.pengajuan;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -58,7 +59,7 @@ public class PengajuanCutiCommand {
                 ? cutiJenisRepository.getReferenceById(request.getSubJenisCutiId())
                 : null;
 
-        int nowYear = LocalDate.now().getYear();
+        int nowYear = LocalDate.now(ZoneId.systemDefault()).getYear();
         Set<LocalDate> holidays = hariLiburRepository
                 .findByTanggalBetween(request.getTanggalMulai(), request.getTanggalSelesai())
                 .stream().map(TanggalHariLibur::getTanggal).collect(Collectors.toSet());
@@ -89,7 +90,7 @@ public class PengajuanCutiCommand {
 
     @Transactional
     public SavedStatus<Long> update(Long id, CutiPengajuanPutRequest request) {
-        if (redisHelper.isTokenAlreadyUsed(request.getCsrfToken())) {
+        if (Boolean.TRUE.equals(redisHelper.isTokenAlreadyUsed(request.getCsrfToken()))) {
             throw new ConflictException("Duplicate request detected");
         }
         // kepegawaian-3o6c: hanya cuti PENDING yang boleh di-update (konsisten dgn
@@ -112,7 +113,7 @@ public class PengajuanCutiCommand {
                 ? cutiJenisRepository.getReferenceById(request.getSubJenisCutiId())
                 : null;
 
-        int nowYear = LocalDate.now().getYear();
+        int nowYear = LocalDate.now(ZoneId.systemDefault()).getYear();
         Set<LocalDate> holidays = hariLiburRepository
                 .findByTanggalBetween(request.getTanggalMulai(), request.getTanggalSelesai())
                 .stream().map(TanggalHariLibur::getTanggal).collect(Collectors.toSet());
