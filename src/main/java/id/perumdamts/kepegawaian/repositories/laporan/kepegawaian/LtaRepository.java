@@ -7,6 +7,7 @@ import static id.perumdamts.kepegawaian.jooq.tables.ProfilKeluarga.PROFIL_KELUAR
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.jooq.DSLContext;
@@ -76,7 +77,7 @@ public class LtaRepository {
     }
 
     private YearMonth resolveTargetMonth(EFilterLta filter) {
-        var now = LocalDate.now();
+        var now = LocalDate.now(ZoneId.systemDefault());
         int adjustment = switch (filter) {
             case BULAN_INI -> 0;
             case GTE_1 -> 1;

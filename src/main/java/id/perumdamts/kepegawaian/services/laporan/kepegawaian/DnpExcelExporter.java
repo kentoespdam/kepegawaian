@@ -4,6 +4,7 @@ import id.perumdamts.kepegawaian.dto.laporan.kepegawaian.DnpResponse;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ public class DnpExcelExporter {
     ws.addMergedRegion(new CellRangeAddress(0, 0, 0, 15));
 
     // Row 1 (Title 2)
-    var now = LocalDate.now();
+    var now = LocalDate.now(ZoneId.systemDefault());
     String bulan = now.getMonth().getDisplayName(TextStyle.FULL, Locale.of("id", "ID")).toUpperCase();
     String bulanTitle = "BULAN: " + bulan + " " + now.getYear();
     var r1 = ws.getRow(1);

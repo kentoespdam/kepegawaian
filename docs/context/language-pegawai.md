@@ -45,6 +45,15 @@ _Keputusan baca Ringkasan_: satu query JOOQ proyeksi field mentah, dengan **baca
 **Masa Kerja Golongan** (mkg: mkgTahun + mkgBulan):
 Lama pegawai berada pada golongan saat ini, dalam tahun + bulan. Di Ringkasan diformat jadi string "X Tahun Y Bulan".
 
+**Masa Kerja Seluruh** (`mk: mkTahun + mkBulan`):
+Total masa kerja pegawai yang dihitung dari `tmtKerja` hingga tanggal 1 bulan target (melengkapi istilah `Masa Kerja Golongan`).
+
+**TMT Pensiun**:
+Tanggal Mulai Terhitung pensiun bagi Pegawai Tetap (`PEGAWAI`), yaitu tanggal 1 bulan berikutnya setelah pegawai mencapai usia 56 tahun (`tanggalLahir + 673 bulan`, tanggal 1).
+
+**Daftar Pensiun**:
+Daftar Pegawai Tetap (`PEGAWAI`) berstatus kerja `KARYAWAN_AKTIF` atau `DIRUMAHKAN` yang mencapai usia 56 tahun pada bulan target laporan.
+
 **Bentuk JSON baca (nested mini)**:
 `PegawaiResponse` (`/{nipam}/nipam`) **tetap bersarang** karena FE sudah membaca `.organisasi.nama` dsb. — TIDAK dipipihkan. Tapi tiap objek bersarang adalah **mini response** (proyeksi JOOQ `row(...)` ramping), bukan DTO penuh: biodata=`nik,nama,gelarDepan,gelarBelakang`; organisasi=`id,nama`; jabatan=`id,nama`; profesi=`id,nama`; golongan=`id,golongan,pangkat`; grade=`id,grade`; kodePajak=`id,nama`. Plus field skalar denormalisasi pegawai. Prinsip: pangkas ke `id`+label; tambah lagi kalau FE benar-benar butuh.
 `PegawaiTableResponse` (`GET /pegawai` root) memakai `RefMiniResponse(id,nama)` untuk nested organisasi/jabatan/profesi — sengaja lebih ramping dari `PegawaiResponse` karena tabel FE cuma butuh id+nama.

@@ -7,6 +7,7 @@ import lombok.Data;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,7 +20,7 @@ public class ResultAbstract<T> {
     protected T data;
     @JsonSerialize(using = LocalDateTimeSerializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    protected LocalDateTime timestamp = LocalDateTime.now();
+    protected LocalDateTime timestamp = LocalDateTime.now(ZoneId.systemDefault());
 
     public Integer getStatus() {
         return statusText.value();

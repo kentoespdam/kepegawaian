@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Objects;
 
 @Service
@@ -91,7 +92,7 @@ public class RiwayatSkCommandService implements SkBootstrapPort {
     @Transactional(rollbackFor = Exception.class)
     public RiwayatSk createSkCapeg(PegawaiPostRequest request, Pegawai pegawai) {
         Golongan golongan = golonganRepository.getReferenceById(request.getGolonganId());
-        LocalDate kenaikanBerikutnya = LocalDate.now().plusYears(2);
+        LocalDate kenaikanBerikutnya = LocalDate.now(ZoneId.systemDefault()).plusYears(2);
 
         RiwayatSk entity = new RiwayatSk();
         entity.setPegawai(pegawai);
@@ -117,7 +118,7 @@ public class RiwayatSkCommandService implements SkBootstrapPort {
         Long[] excludeGolonganJabatan = {1L, 2L, 3L, 25L};
         Golongan golongan = ArrayUtils.contains(excludeGolonganJabatan, request.getJabatanId()) ||
                 pegawai.getStatusPegawai() != EStatusPegawai.PEGAWAI ? null : golonganRepository.getReferenceById(request.getGolonganId());
-        LocalDate kenaikanBerikutnya = LocalDate.now().plusYears(2);
+        LocalDate kenaikanBerikutnya = LocalDate.now(ZoneId.systemDefault()).plusYears(2);
 
         RiwayatSk entity = new RiwayatSk();
         entity.setPegawai(pegawai);

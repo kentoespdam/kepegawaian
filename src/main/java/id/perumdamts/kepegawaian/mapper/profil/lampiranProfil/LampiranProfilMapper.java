@@ -4,6 +4,7 @@ import id.perumdamts.kepegawaian.dto.profil.lampiranProfil.LampiranProfilPostReq
 import id.perumdamts.kepegawaian.entities.profil.LampiranProfil;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public final class LampiranProfilMapper {
     private LampiranProfilMapper() {}
@@ -17,7 +18,7 @@ public final class LampiranProfilMapper {
         entity.setHashedFileName(hashedFileName);
         entity.setMimeType(mimeType);
         entity.setDisetujui(true);
-        entity.setTanggalPengajuan(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         return entity;
     }
 

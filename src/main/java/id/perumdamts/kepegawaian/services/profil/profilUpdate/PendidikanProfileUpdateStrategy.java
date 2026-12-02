@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -34,7 +35,7 @@ public class PendidikanProfileUpdateStrategy implements ProfileUpdateStrategy {
                     pendidikan.setChangedStatus(false);
                     // ADR-0035: approve di antrian = disetujui + stamp oleh approver
                     pendidikan.setDisetujui(true);
-                    pendidikan.setTanggalDisetujui(LocalDateTime.now());
+                    pendidikan.setTanggalDisetujui(LocalDateTime.now(ZoneId.systemDefault()));
                     pendidikan.setDisetujuiOleh(resolver.currentUserId());
                     repository.save(pendidikan);
                 });

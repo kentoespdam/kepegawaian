@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -41,7 +42,7 @@ public class ReportJobService {
             this.modul = modul;
             this.fileName = fileName;
             this.status = ReportJobStatus.PENDING;
-            this.createdAt = LocalDateTime.now();
+            this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
         }
 
         public ReportJobResponse toResponse() {
@@ -64,11 +65,11 @@ public class ReportJobService {
                 byte[] data = generator.get();
                 fileUploadUtil.saveFileLaporan(data, "temp", fileName);
                 detail.status = ReportJobStatus.COMPLETED;
-                detail.completedAt = LocalDateTime.now();
+                detail.completedAt = LocalDateTime.now(ZoneId.systemDefault());
             } catch (Exception e) {
                 detail.status = ReportJobStatus.FAILED;
                 detail.errorMessage = e.getMessage();
-                detail.completedAt = LocalDateTime.now();
+                detail.completedAt = LocalDateTime.now(ZoneId.systemDefault());
             }
         }, taskExecutor);
 

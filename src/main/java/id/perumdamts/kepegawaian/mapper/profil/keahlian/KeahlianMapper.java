@@ -7,6 +7,7 @@ import id.perumdamts.kepegawaian.entities.profil.Biodata;
 import id.perumdamts.kepegawaian.entities.profil.Keahlian;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public final class KeahlianMapper {
     private KeahlianMapper() {}
@@ -21,7 +22,7 @@ public final class KeahlianMapper {
         entity.setTahun(request.getTahun());
         entity.setMasaBerlaku(request.getMasaBerlaku());
         entity.setDisetujui(true);
-        entity.setTanggalPengajuan(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         return entity;
     }
 
@@ -34,7 +35,7 @@ public final class KeahlianMapper {
         entity.setTahun(request.getTahun());
         entity.setMasaBerlaku(request.getMasaBerlaku());
         entity.setDisetujui(false);
-        entity.setTanggalPengajuan(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         return entity;
     }
 }

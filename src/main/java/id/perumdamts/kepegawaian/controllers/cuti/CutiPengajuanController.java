@@ -21,6 +21,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Objects;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -80,7 +81,7 @@ public class CutiPengajuanController {
     public ResponseEntity<SavedResult<Long>> create(@Valid @RequestBody CutiPengajuanPostRequest request) {
         if (request.getTanggalMulai().isAfter(request.getTanggalSelesai()))
             throw new BadRequestException("Tanggal selesai tidak boleh dibuat sebelum tanggal mulai");
-        if (request.getTanggalMulai().isBefore(LocalDate.now()))
+        if (request.getTanggalMulai().isBefore(LocalDate.now(ZoneId.systemDefault())))
             throw new BadRequestException("Pengajuan cuti tidak boleh dibuat sebelum tanggal sekarang");
         return CustomResult.save(pengajuanCutiCommand.save(request));
     }
@@ -90,7 +91,7 @@ public class CutiPengajuanController {
     public ResponseEntity<SavedResult<Long>> update(@PathVariable Long id, @Valid @RequestBody CutiPengajuanPutRequest request) {
         if (request.getTanggalMulai().isAfter(request.getTanggalSelesai()))
             throw new BadRequestException("Tanggal selesai tidak boleh dibuat sebelum tanggal mulai");
-        if (request.getTanggalMulai().isBefore(LocalDate.now()))
+        if (request.getTanggalMulai().isBefore(LocalDate.now(ZoneId.systemDefault())))
             throw new BadRequestException("Pengajuan cuti tidak boleh dibuat sebelum tanggal sekarang");
         return CustomResult.save(pengajuanCutiCommand.update(id, request));
     }

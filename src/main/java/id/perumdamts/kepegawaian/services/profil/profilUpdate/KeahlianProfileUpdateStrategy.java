@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -37,7 +38,7 @@ public class KeahlianProfileUpdateStrategy implements ProfileUpdateStrategy {
                 .ifPresent(keahlian -> {
                     keahlian.setChangedStatus(false);
                     keahlian.setDisetujui(true);
-                    keahlian.setTanggalDisetujui(LocalDateTime.now());
+                    keahlian.setTanggalDisetujui(LocalDateTime.now(ZoneId.systemDefault()));
                     keahlian.setDisetujuiOleh(resolver.currentUserId());
                     repository.save(keahlian);
                 });

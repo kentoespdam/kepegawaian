@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -51,7 +52,7 @@ public class ProfileUpdateService {
 
         if (pegawai == null) return;
         ProfileUpdate entity = ProfileUpdate.builder()
-                .reqDate(LocalDateTime.now())
+                .reqDate(LocalDateTime.now(ZoneId.systemDefault()))
                 .nipam(pegawai.getNipam())
                 .nama(pegawai.getBiodata().getNama())
                 .jabatan(pegawai.getJabatan().getNama())
@@ -99,7 +100,7 @@ public class ProfileUpdateService {
         Pegawai pegawai = pegawaiRepository.findById(request.getPegawaiId())
                 .orElseThrow(() -> new NotFoundException("Unknown Pic"));
         entity.setApprovalStatus(request.getApproval());
-        entity.setApprovalDate(LocalDateTime.now());
+        entity.setApprovalDate(LocalDateTime.now(ZoneId.systemDefault()));
         entity.setApprovalPic(pegawai.getBiodata().getNama());
         repository.save(entity);
     }

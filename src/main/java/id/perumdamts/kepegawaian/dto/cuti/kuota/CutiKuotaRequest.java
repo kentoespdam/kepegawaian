@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -17,7 +18,7 @@ public class CutiKuotaRequest extends PagedRequest {
     private Long pegawaiId;
     private String nipam;
     private String nama;
-    private Integer tahun = LocalDate.now().getYear();
+    private Integer tahun = LocalDate.now(ZoneId.systemDefault()).getYear();
     @JsonSerialize(using = LocalDateSerializer.class)
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate expired;

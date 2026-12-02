@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StopWatch;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -66,7 +67,7 @@ public class GajiBatchProsesCommandService {
         tx.executeWithoutResult(s -> {
             GajiBatchRoot b = root(rootBatchId);
             b.setStatus(EProsesGaji.PROSES);
-            b.setTanggalProses(LocalDateTime.now());
+            b.setTanggalProses(LocalDateTime.now(ZoneId.systemDefault()));
             repository.save(b);
         });
 

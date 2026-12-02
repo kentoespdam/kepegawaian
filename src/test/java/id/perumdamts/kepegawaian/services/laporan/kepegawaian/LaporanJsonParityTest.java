@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,8 +25,8 @@ class LaporanJsonParityTest {
                 "123-abc",
                 ReportJobStatus.COMPLETED,
                 "/laporan/kepegawaian/jobs/123-abc/download",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
+                LocalDateTime.now(ZoneId.systemDefault()),
+                LocalDateTime.now(ZoneId.systemDefault()),
                 null
         );
 

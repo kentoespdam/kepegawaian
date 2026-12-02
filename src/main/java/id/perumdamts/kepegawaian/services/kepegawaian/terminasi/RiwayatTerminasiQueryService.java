@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +37,7 @@ public class RiwayatTerminasiQueryService {
     }
 
     public Page<PegawaiResponse> findPageCalonPensiun(RiwayatTerminasiRequest request) {
-        LocalDate now = LocalDate.now();
+        LocalDate now = LocalDate.now(ZoneId.systemDefault());
         LocalDate end = request.getTanggalTerminasi() != null
                 ? request.getTanggalTerminasi()
                 : request.getTahunPensiun() != null

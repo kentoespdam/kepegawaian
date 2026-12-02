@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +31,7 @@ public class LampiranProfilProfileUpdateStrategy implements ProfileUpdateStrateg
         repository.findById(Long.valueOf(revId))
                 .ifPresent(lampiranProfil -> {
                     lampiranProfil.setDisetujui(true);
-                    lampiranProfil.setTanggalDisetujui(LocalDateTime.now());
+                    lampiranProfil.setTanggalDisetujui(LocalDateTime.now(ZoneId.systemDefault()));
                     lampiranProfil.setDisetujuiOleh(resolver.currentUserId());
                     repository.save(lampiranProfil);
                 });

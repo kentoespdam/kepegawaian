@@ -11,6 +11,7 @@ import static id.perumdamts.kepegawaian.jooq.tables.RiwayatSp.RIWAYAT_SP;
 import static id.perumdamts.kepegawaian.jooq.tables.SanksiSp.SANKSI_SP;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.jooq.Condition;
@@ -138,7 +139,7 @@ public class KenaikanBerkalaRepository {
     }
 
     private Condition getTimeCondition(EFilterKenaikanBerkala filter) {
-        var now = LocalDate.now();
+        var now = LocalDate.now(ZoneId.systemDefault());
         Field<Integer> yearField = DSL.field("YEAR({0})", Integer.class, RIWAYAT_SK.KENAIKAN_BERIKUTNYA);
         Field<Integer> monthField = DSL.field("MONTH({0})", Integer.class, RIWAYAT_SK.KENAIKAN_BERIKUTNYA);
 

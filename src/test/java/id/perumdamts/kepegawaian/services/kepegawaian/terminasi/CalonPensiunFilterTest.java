@@ -20,6 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,8 +76,11 @@ class CalonPensiunFilterTest {
     void filterByOrganisasiId_hanyaMengembalikanPegawaiDariOrganisasiTersebut() {
         Organisasi orgA = saveOrganisasi("ORG-A");
         Organisasi orgB = saveOrganisasi("ORG-B");
-        Pegawai pA = createPegawai("PEGAWAI ORG A", orgA, LocalDate.now().plusMonths(1));
-        createPegawai("PEGAWAI ORG B", orgB, LocalDate.now().plusMonths(1));
+        Pegawai pA =
+            createPegawai(
+                "PEGAWAI ORG A", orgA, LocalDate.now(ZoneId.systemDefault()).plusMonths(1));
+        createPegawai(
+            "PEGAWAI ORG B", orgB, LocalDate.now(ZoneId.systemDefault()).plusMonths(1));
 
         RiwayatTerminasiRequest request = new RiwayatTerminasiRequest();
         request.setOrganisasiId(orgA.getId());
@@ -91,7 +95,11 @@ class CalonPensiunFilterTest {
     @Test
     void filterByNama_partialMatchCaseInsensitive() {
         Organisasi org = saveOrganisasi("ORG-N");
-        Pegawai p = createPegawai("ABDUL AZIZ MIFTAHUDDIN", org, LocalDate.now().plusMonths(1));
+        Pegawai p =
+            createPegawai(
+                "ABDUL AZIZ MIFTAHUDDIN",
+                org,
+                LocalDate.now(ZoneId.systemDefault()).plusMonths(1));
 
         RiwayatTerminasiRequest request = new RiwayatTerminasiRequest();
         request.setOrganisasiId(org.getId());
@@ -106,7 +114,8 @@ class CalonPensiunFilterTest {
     @Test
     void serviceMenghormatiTanggalTerminasiDariRequest() {
         Organisasi org = saveOrganisasi("ORG-T");
-        LocalDate tmt = LocalDate.now().plusMonths(6); // di luar jendela default now+3 bulan
+        LocalDate tmt =
+            LocalDate.now(ZoneId.systemDefault()).plusMonths(6); // di luar jendela default now+3 bulan
         Pegawai p = createPegawai("PEGAWAI TMT JAUH", org, tmt);
 
         RiwayatTerminasiRequest request = new RiwayatTerminasiRequest();
@@ -121,7 +130,7 @@ class CalonPensiunFilterTest {
     @Test
     void filterByTahunPensiun_hanyaPegawaiYangPensiunDiTahunTersebut() {
         Organisasi org = saveOrganisasi("ORG-Y");
-        int tahun = LocalDate.now().getYear();
+        int tahun = LocalDate.now(ZoneId.systemDefault()).getYear();
         Pegawai pTahunIni = createPegawai("PEGAWAI PENSIUN TAHUN INI", org, LocalDate.of(tahun, 12, 15));
         createPegawai("PEGAWAI PENSIUN TAHUN DEPAN", org, LocalDate.of(tahun + 1, 3, 15));
 
@@ -139,7 +148,7 @@ class CalonPensiunFilterTest {
     @Test
     void boundaryTanggalTerminasiInklusif_tmtSamaDenganTanggalTerminasi() {
         Organisasi org = saveOrganisasi("ORG-BD");
-        LocalDate tmt = LocalDate.now().plusMonths(6);
+        LocalDate tmt = LocalDate.now(ZoneId.systemDefault()).plusMonths(6);
         Pegawai p = createPegawai("PEGAWAI TMT TEPAT DI BATAS", org, tmt);
 
         RiwayatTerminasiRequest request = new RiwayatTerminasiRequest();
@@ -156,7 +165,7 @@ class CalonPensiunFilterTest {
     @Test
     void serviceTahunPensiunMemperluasJendelaDefault_keSeluruhTahun() {
         Organisasi org = saveOrganisasi("ORG-W");
-        int tahun = LocalDate.now().getYear();
+        int tahun = LocalDate.now(ZoneId.systemDefault()).getYear();
         // 15 Desember tahun ini berada DI LUAR jendela default now+3 bulan,
         // tetapi masih dalam tahun yang difilter → harus tetap muncul.
         LocalDate tmt = LocalDate.of(tahun, 12, 15);
@@ -175,7 +184,9 @@ class CalonPensiunFilterTest {
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     void findPageCalonPensiun_withPendidikan_succeedsWithoutLazyInitializationException() {
         Organisasi org = saveOrganisasi("ORG-LAZY");
-        Pegawai p = createPegawai("PEGAWAI LAZY", org, LocalDate.now().plusMonths(1));
+        Pegawai p =
+            createPegawai(
+                "PEGAWAI LAZY", org, LocalDate.now(ZoneId.systemDefault()).plusMonths(1));
         Pendidikan pendidikan = new Pendidikan();
         pendidikan.setBiodata(p.getBiodata());
         pendidikan.setTahunMasuk(2010);

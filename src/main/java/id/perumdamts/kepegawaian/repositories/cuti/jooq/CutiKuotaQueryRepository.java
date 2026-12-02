@@ -7,6 +7,7 @@ import static id.perumdamts.kepegawaian.jooq.tables.Organisasi.ORGANISASI;
 import static id.perumdamts.kepegawaian.jooq.tables.Pegawai.PEGAWAI;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -139,7 +140,7 @@ public class CutiKuotaQueryRepository {
                 .from(CUTI_KUOTA)
                 .where(CUTI_KUOTA.PEGAWAI_ID.eq(pegawaiId)
                         .and(CUTI_KUOTA.TAHUN.eq(tahun - 1))
-                        .and(CUTI_KUOTA.EXPIRED.gt(LocalDate.now()))
+                        .and(CUTI_KUOTA.EXPIRED.gt(LocalDate.now(ZoneId.systemDefault())))
                         .and(CUTI_KUOTA.IS_DELETED.eq(false)))
                 .fetchOne(record -> record.get(CUTI_KUOTA.SISA_KUOTA));
 

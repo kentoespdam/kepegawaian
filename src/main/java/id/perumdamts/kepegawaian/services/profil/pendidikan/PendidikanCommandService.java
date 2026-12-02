@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 @Service
@@ -107,8 +108,8 @@ public class PendidikanCommandService {
         entity.setIsLatest(true);
         entity.setChangedStatus(false);
         entity.setDisetujui(true);
-        entity.setTanggalPengajuan(LocalDateTime.now());
-        entity.setTanggalDisetujui(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
+        entity.setTanggalDisetujui(LocalDateTime.now(ZoneId.systemDefault()));
         Pendidikan saved = repository.save(entity);
         handleUpdateIsLatest(true, saved.getId(), biodata, jenjang);
         return saved;
@@ -119,13 +120,13 @@ public class PendidikanCommandService {
      * selain itu → false (menunggu approve di antrian). Request tidak membawa field status.
      */
     private void applyApprovalState(Pendidikan pendidikan, boolean requiresApproval) {
-        pendidikan.setTanggalPengajuan(LocalDateTime.now());
+        pendidikan.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         if (requiresApproval) {
             pendidikan.setDisetujui(false);
             return;
         }
         pendidikan.setDisetujui(true);
-        pendidikan.setTanggalDisetujui(LocalDateTime.now());
+        pendidikan.setTanggalDisetujui(LocalDateTime.now(ZoneId.systemDefault()));
         pendidikan.setDisetujuiOleh(resolver.currentUserId());
     }
 

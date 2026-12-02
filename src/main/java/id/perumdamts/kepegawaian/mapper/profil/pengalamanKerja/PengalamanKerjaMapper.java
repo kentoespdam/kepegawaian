@@ -6,6 +6,7 @@ import id.perumdamts.kepegawaian.entities.profil.Biodata;
 import id.perumdamts.kepegawaian.entities.profil.PengalamanKerja;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 public final class PengalamanKerjaMapper {
     private PengalamanKerjaMapper() {}
@@ -21,7 +22,7 @@ public final class PengalamanKerjaMapper {
         entity.setTahunKeluar(request.getTahunKeluar());
         entity.setNotes(request.getNotes());
         entity.setDisetujui(true);
-        entity.setTanggalPengajuan(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         return entity;
     }
 
@@ -35,7 +36,7 @@ public final class PengalamanKerjaMapper {
         entity.setTahunKeluar(request.getTahunKeluar());
         entity.setNotes(request.getNotes());
         entity.setDisetujui(false);
-        entity.setTanggalPengajuan(LocalDateTime.now());
+        entity.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));
         return entity;
     }
 }

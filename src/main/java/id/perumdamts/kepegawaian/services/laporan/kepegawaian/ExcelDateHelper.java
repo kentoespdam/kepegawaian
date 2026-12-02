@@ -5,6 +5,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.TextStyle;
 import java.util.IdentityHashMap;
 import java.util.Locale;
@@ -30,7 +31,7 @@ class ExcelDateHelper {
 
     /** DUK/DNP: "BULAN : Agustus 2026" */
     static String bulanTitle() {
-        var now = LocalDate.now();
+        var now = LocalDate.now(ZoneId.systemDefault());
         return "BULAN : " + monthName(now.getMonthValue(), now.getYear());
     }
 
@@ -42,7 +43,7 @@ class ExcelDateHelper {
 
     /** Kontrak — filter-dependent title matching Python route */
     static String kontrakTitle(EFilterKontrak filter) {
-        var now = LocalDate.now();
+        var now = LocalDate.now(ZoneId.systemDefault());
         return switch (filter) {
             case AKTIF -> "Bulan " + monthName(now.getMonthValue(), now.getYear());
             case THIS_MONTH -> "Berakhir Bulan " + monthName(now.getMonthValue(), now.getYear());
@@ -55,7 +56,7 @@ class ExcelDateHelper {
 
     /** LTA/KB: "Bulan: Agustus 2026" */
     static String bulanColonTitle() {
-        var now = LocalDate.now();
+        var now = LocalDate.now(ZoneId.systemDefault());
         return "Bulan: " + monthName(now.getMonthValue(), now.getYear());
     }
 

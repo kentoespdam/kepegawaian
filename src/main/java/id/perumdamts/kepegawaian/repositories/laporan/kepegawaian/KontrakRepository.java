@@ -7,6 +7,7 @@ import static id.perumdamts.kepegawaian.jooq.tables.Pegawai.PEGAWAI;
 import static id.perumdamts.kepegawaian.jooq.tables.RiwayatKontrak.RIWAYAT_KONTRAK;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.jooq.Condition;
@@ -55,7 +56,9 @@ public class KontrakRepository {
         private Condition applyFilter(Condition base, EFilterKontrak filter) {
                 return switch (filter) {
                         case AKTIF -> base.and(PEGAWAI.STATUS_KERJA.eq((byte) EStatusKerja.KARYAWAN_AKTIF.ordinal()))
-                                        .and(RIWAYAT_KONTRAK.TANGGAL_SELESAI.ge(LocalDate.now()));
+                                        .and(
+                                            RIWAYAT_KONTRAK.TANGGAL_SELESAI.ge(
+                                                LocalDate.now(ZoneId.systemDefault())));
                         case THIS_MONTH -> base
                                         .and(PEGAWAI.STATUS_KERJA.eq((byte) EStatusKerja.KARYAWAN_AKTIF.ordinal()))
                                         .and(DSL.field("YEAR({0})", Integer.class, RIWAYAT_KONTRAK.TANGGAL_SELESAI)

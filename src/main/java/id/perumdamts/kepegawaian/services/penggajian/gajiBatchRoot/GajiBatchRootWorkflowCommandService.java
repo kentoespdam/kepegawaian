@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -41,19 +42,19 @@ public class GajiBatchRootWorkflowCommandService {
         switch (entity.getStatus()) {
             case WAIT_VERIFICATION_PHASE_1 -> {
                 entity.setStatus(EProsesGaji.WAIT_VERIFICATION_PHASE_2);
-                entity.setTanggalVerifikasiTahap1(LocalDateTime.now());
+                entity.setTanggalVerifikasiTahap1(LocalDateTime.now(ZoneId.systemDefault()));
                 entity.setDiVerifikasiOlehTahap1(request.getNama());
                 entity.setJabatanVerifikasiTahap1(request.getJabatan());
             }
             case WAIT_VERIFICATION_PHASE_2 -> {
                 entity.setStatus(EProsesGaji.WAIT_APPROVAL);
-                entity.setTanggalVerifikasiTahap2(LocalDateTime.now());
+                entity.setTanggalVerifikasiTahap2(LocalDateTime.now(ZoneId.systemDefault()));
                 entity.setDiVerifikasiOlehTahap2(request.getNama());
                 entity.setJabatanVerifikasiTahap2(request.getJabatan());
             }
             case WAIT_APPROVAL -> {
                 entity.setStatus(EProsesGaji.FINISHED);
-                entity.setTanggalPersetujuan(LocalDateTime.now());
+                entity.setTanggalPersetujuan(LocalDateTime.now(ZoneId.systemDefault()));
                 entity.setDiSetujuiOleh(request.getNama());
                 entity.setJabatanPenyetuju(request.getJabatan());
             }

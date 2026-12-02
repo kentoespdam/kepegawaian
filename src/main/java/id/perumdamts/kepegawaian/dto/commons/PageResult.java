@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Data
 public class PageResult<T> implements Serializable {
@@ -20,6 +21,6 @@ public class PageResult<T> implements Serializable {
 
     public PageResult(T data) {
         this.data = data;
-        this.timestamp = LocalDateTime.now();
+        this.timestamp = LocalDateTime.now(ZoneId.systemDefault());
     }
 }

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -164,7 +165,12 @@ public class SlipGajiPdfGenerator {
     }
 
     private void addFooter(Document document) throws DocumentException {
-        Paragraph footer = new Paragraph("Dicetak otomatis pada " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")), FONT_SMALL);
+        Paragraph footer =
+            new Paragraph(
+                "Dicetak otomatis pada "
+                    + LocalDateTime.now(ZoneId.systemDefault())
+                        .format(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")),
+                FONT_SMALL);
         footer.setAlignment(Element.ALIGN_RIGHT);
         document.add(footer);
     }
