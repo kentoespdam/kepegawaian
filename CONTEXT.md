@@ -32,3 +32,4 @@ Domain context dipecah per modul/topik di `docs/context/`:
 ## Core Definitions
 
 - **Permission**: Hak akses spesifik dalam sistem (format `ENTITY:ACTION`, misal `PROFIL:READ`). Bersifat statis dan didefinisikan dalam source code (Enum), bukan master data di database. Detail: [ADR-0059](docs/adr/0059-static-permissions-via-enum.md).
+- **Role**: Shortcut pengelompokan Permission untuk user (misal `ADMIN`, `HRD`, `SYSTEM`). Role tidak memiliki hak akses sendiri dan tidak menjadi guard. Satu-satunya guard adalah Permission. Detail: [language-security.md](docs/context/language-security.md).
