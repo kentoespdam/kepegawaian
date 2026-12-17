@@ -62,10 +62,10 @@ class DevAuthFilterTest {
 
     @Test
     void limitedOverrideGivesOnlyListedPermissions() throws Exception {
-        Authentication auth = runFilter(filterWith("PEGAWAI:READ, CUTI:READ, INVALID:X"),
+        Authentication auth = runFilter(filterWith("PEGAWAI_READ, CUTI_READ, INVALID:X"),
                 new MockHttpServletRequest("GET", "/test"));
         assertNotNull(auth);
-        assertEquals(Set.of("PEGAWAI:READ", "CUTI:READ"), authoritiesOf(auth));
+        assertEquals(Set.of("PEGAWAI_READ", "CUTI_READ"), authoritiesOf(auth));
     }
 
     @Test

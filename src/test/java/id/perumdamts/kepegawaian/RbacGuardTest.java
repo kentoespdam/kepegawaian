@@ -27,11 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RbacGuardTest {
 
     private static final Pattern HAS_AUTHORITY =
-            Pattern.compile("hasAuthority\\('([^']+)'\\)");
+            Pattern.compile("hasAuthority\\'([^']+)\\'");
+    private static final Pattern ALLOWED_GUARD =
+            Pattern.compile("^(hasAuthority\\'[A-Z_]+\\'|isAuthenticated\\\\(\\\\))$");
+
     // Permission-only: satu atau lebih hasAuthority(...) dengan 'or', atau login-only.
     // Menolak hasRole, permitAll, dan campuran permission dengan isAuthenticated().
-    private static final Pattern ALLOWED_GUARD = Pattern.compile(
-            "^(hasAuthority\\('[A-Z_]+:[A-Z_]+'\\)( or hasAuthority\\('[A-Z_]+:[A-Z_]+'\\))*|isAuthenticated\\(\\))$");
 
     @ArchTest
     static void noRoleGuardInPreAuthorize(JavaClasses classes) {
