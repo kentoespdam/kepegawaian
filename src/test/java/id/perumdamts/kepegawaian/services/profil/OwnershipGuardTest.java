@@ -171,9 +171,10 @@ class OwnershipGuardTest {
     }
 
     @Test
-    void readScopeNik_adminOrProfilReadReturnsNull() {
+    void readScopeNik_profilReadReturnsNull_roleAdminDoesNot() {
         loginWithAuthorities("5", "ROLE_ADMIN");
-        assertEquals(null, guard.readScopeNik(), "ROLE_ADMIN bebas baca semua");
+        stubSelfPegawai();
+        assertEquals(SELF_NIK, guard.readScopeNik(), "ROLE_ADMIN bukan guard — tetap self-scope");
 
         loginWithAuthorities("5", "PROFIL:READ");
         assertEquals(null, guard.readScopeNik(), "PROFIL:READ bebas baca semua");
@@ -189,7 +190,7 @@ class OwnershipGuardTest {
     }
 
     @Test
-    void assertSelfRead_adminCanReadAnyone() {
+    void assertSelfRead_profilReadCanReadAnyone() {
         loginWithAuthorities("5", "PROFIL:READ");
 
         guard.assertSelfRead("1234567890123456"); // bebas — tanpa stub pegawai pun lolos

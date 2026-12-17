@@ -21,9 +21,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Admin edit profil (ADR-0038): PATCH /admin/profil/{id} — HRD/ADMIN mengedit
- * profil siapapun, TIDAK PERNAH trigger changedStatus (langsung stable).
- * Dual-mode: ADMIN tetap jalan via role, role lain dengan PROFIL:APPROVE ikut diizinkan.
+ * Admin edit profil (ADR-0038, ADR-0063): PATCH /admin/profil/{id} — pemegang
+ * Permission PROFIL:APPROVE mengedit profil siapapun, TIDAK PERNAH trigger
+ * changedStatus (langsung stable). Guard permission-only, tanpa cabang role.
  */
 @Tag(name = "Admin — Admin Profil")
 @RestController
@@ -32,7 +32,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AdminProfilController {
     private final BiodataCommandService commandService;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
     @Operation(summary = "Perbarui sebagian biodata admin")
     @PatchMapping("/{id}")
     public ResponseEntity<SavedResult<String>> patchBiodataAdmin(@PathVariable String id,

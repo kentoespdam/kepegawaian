@@ -116,8 +116,9 @@ public class PendidikanCommandService {
     }
 
     /**
-     * ADR-0035: disetujui ditentukan server berdasarkan role. HRD/ADMIN → true + stamp;
-     * selain itu → false (menunggu approve di antrian). Request tidak membawa field status.
+     * ADR-0035/0038: disetujui ditentukan server berdasarkan konteks endpoint
+     * (parameter requiresApproval): self → false (menunggu antrian), admin → true + stamp.
+     * Request tidak membawa field status.
      */
     private void applyApprovalState(Pendidikan pendidikan, boolean requiresApproval) {
         pendidikan.setTanggalPengajuan(LocalDateTime.now(ZoneId.systemDefault()));

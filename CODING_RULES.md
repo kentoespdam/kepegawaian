@@ -235,7 +235,8 @@ public class FeatureController {
 
 ### Security
 
-- `@PreAuthorize("hasRole('ADMIN') or hasAuthority('DOMAIN:ACTION')")` on mutating endpoints.
+- `@PreAuthorize("hasAuthority('DOMAIN:ACTION')")` on mutating endpoints. **No `hasRole` branches** — Role is a shortcut only; Permission is the only guard (ADR-0063).
+- Self-service endpoints (own profile, own cuti, own payslip) use `@PreAuthorize("isAuthenticated()")` plus ownership check — no Permission.
 - Ownership verification → **service layer** via `OwnershipGuard` (`@Component`), bukan SpEL inline. Lempar `NotFoundException` (404, bukan 403) untuk mencegah information leakage. Blokir akun DEV dari self-service endpoints.
 - NEVER `allowedOrigins("*")` with `allowCredentials(true)`.
 

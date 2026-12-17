@@ -37,7 +37,7 @@ public class SelfProfilController {
     private final BiodataCommandService commandService;
     private final PegawaiRepository pegawaiRepository;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PROFIL_UPDATE + "')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Perbarui sebagian biodata self")
     @PatchMapping
     public ResponseEntity<SavedResult<String>> patchBiodataSelf(@Valid @RequestBody BiodataPatchRequest request) {

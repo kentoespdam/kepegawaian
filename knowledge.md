@@ -103,7 +103,7 @@ Freebuff beroperasi dalam **2 mode**. Mode ditentukan oleh prompt pertama user:
 |---------------|---------------------------------------------------------------------------------|
 | Controller    | `CustomResult.any/list/save/delete()` → `{status, statusText, data, timestamp}` |
 | Validation    | `@Valid` + `Errors` on all mutating endpoints                                   |
-| Auth mutating | `@PreAuthorize("hasRole('ADMIN')")`                                             |
+| Auth mutating | `@PreAuthorize("hasAuthority('DOMAIN:ACTION')")` (permission-only; ADR-0063)   |
 | Pagination    | `@ParameterObject` on query params                                              |
 | Soft delete   | `is_deleted` flag — **never hard-delete**                                       |
 | Audit         | `created_at/by`, `updated_at/by` (JPA `AuditAware`) + Envers revision history   |
@@ -160,7 +160,7 @@ Controller → DTO (request/response) → Repository (JPA/JOOQ) → Service (int
 2. Buat Repository di `repositories/{domain}/` — extend `JpaRepository` or JOOQ `DSLContext`
 3. Buat Service di `services/{domain}/` — `@Transactional`, return `CustomResult`
 4. Buat Controller di `controllers/{domain}/` — extends `AController`, `@GetMapping/@PostMapping/@PutMapping/@DeleteMapping`
-5. **WAJIB** `@PreAuthorize("hasRole('ADMIN')")` on mutating methods
+5. **WAJIB** `@PreAuthorize("hasAuthority('DOMAIN:ACTION')")` on mutating methods (no `hasRole`; self-service pakai `isAuthenticated()` + ownership)
 6. Unit test: service logic + controller response format
 
 ### Run database migration (Flyway)

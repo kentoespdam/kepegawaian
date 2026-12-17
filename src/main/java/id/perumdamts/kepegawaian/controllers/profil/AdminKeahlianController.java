@@ -4,9 +4,13 @@ package id.perumdamts.kepegawaian.controllers.profil;
 import id.perumdamts.kepegawaian.enums.AppPermission;
 import id.perumdamts.kepegawaian.dto.commons.*;
 import id.perumdamts.kepegawaian.dto.profil.keahlian.*;
+import id.perumdamts.kepegawaian.dto.profil.lampiranProfil.LampiranProfilQuery;
 import id.perumdamts.kepegawaian.services.profil.keahlian.KeahlianCommandService;
+import id.perumdamts.kepegawaian.services.profil.keahlian.KeahlianQueryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,15 +19,51 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Admin context (ADR-0038): HRD/ADMIN mengelola data keahlian — selalu stable.
+ * Admin context (ADR-0038, ADR-0063): pemegang PROFIL:APPROVE mengelola data keahlian — selalu stable.
  */
 @Tag(name = "Admin — Admin Keahlian")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/profil/keahlian")
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
+@PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
 public class AdminKeahlianController {
     private final KeahlianCommandService command;
+    private final KeahlianQueryService query;
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "List data dengan paginasi")
+    @GetMapping
+    public ResponseEntity<PageResult<Page<KeahlianQuery>>> index(@ParameterObject @Valid KeahlianIndexQuery request) {
+        return CustomResult.page(query.pageQuery(request));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Detail data berdasarkan ID")
+    @GetMapping("/{id}")
+    public ResponseEntity<SingleResult<KeahlianDetail>> findById(@PathVariable Long id) {
+        return CustomResult.any(query.getById(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil lampiran")
+    @GetMapping("/{id}/lampiran")
+    public ResponseEntity<ListResult<LampiranProfilQuery>> getLampiran(@PathVariable Long id) {
+        return CustomResult.list(query.getLampiran(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil lampiran by id")
+    @GetMapping("/lampiran/{id}")
+    public ResponseEntity<SingleResult<LampiranProfilQuery>> getLampiranById(@PathVariable Long id) {
+        return CustomResult.any(query.getLampiranById(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil file lampiran by id")
+    @GetMapping("/lampiran/{id}/file")
+    public ResponseEntity<?> getFileLampiranById(@PathVariable Long id) {
+        return query.getFileLampiranById(id);
+    }
 
     @Operation(summary = "Buat data baru")
     @PostMapping

@@ -75,7 +75,7 @@ Respons sukses: `SavedResult` (`status: 201`, `data: {id}`). Duplikat → 409 (`
 
 | Method & Path | Field file | Wajib | Guard |
 |---------------|-----------|-------|-------|
-| `POST /profil/{entity}/lampiran` | `fileName` | ✅ wajib | `PROFIL:UPDATE` (self → masuk antrian approval) |
+| `POST /profil/{entity}/lampiran` | `fileName` | ✅ wajib | Login + ownership check (self → masuk antrian approval) |
 | `POST /admin/profil/{entity}/lampiran` | `fileName` | ✅ wajib | `PROFIL:APPROVE` (admin → langsung stabil) |
 | `PUT /profil/biodata/{id}/foto-profil` | `fotoProfil` (`@RequestParam`) | ✅ wajib | `PROFIL:APPROVE` |
 

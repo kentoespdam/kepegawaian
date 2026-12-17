@@ -29,7 +29,7 @@ import java.util.List;
 public class LaporanLtaController {
     private final LtaService service;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
     @Operation(summary = "lap lta")
     @GetMapping()
     public ResponseEntity<SingleResult<List<LtaResponse>>> lapLta(
@@ -37,7 +37,7 @@ public class LaporanLtaController {
         return CustomResult.any(service.fetch(filter));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
     @Operation(summary = "lap lta count")
     @GetMapping("/count")
     public ResponseEntity<SingleResult<LtaCountResponse>> lapLtaCount(
@@ -45,7 +45,7 @@ public class LaporanLtaController {
         return CustomResult.any(service.count(filter));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
     @Operation(summary = "lap lta excel")
     @GetMapping("/excel")
     public ResponseEntity<?> lapLtaExcel(

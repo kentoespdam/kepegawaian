@@ -56,7 +56,7 @@ public class KlaimCutiCommand {
 
     @Transactional
     public SavedStatus<Long> save(CutiPengajuanKlaimPostRequest request) {
-        // ADR-0038: non-ADMIN/HRD wajib klaim atas nama sendiri
+        // ADR-0038: non-pemegang CUTI:APPROVE wajib klaim atas nama sendiri
         ownershipService.resolvePemohon(request.getPegawaiId());
         CutiPegawai validCuti = cutiKlaimValidator.validateKlaim(request);
         CutiPegawai entity = CutiPegawaiMapper.toEntity(validCuti, request);
@@ -74,7 +74,7 @@ public class KlaimCutiCommand {
     public SavedStatus<Long> update(Long id, CutiPengajuanKlaimPostRequest request) {
         CutiPegawai cutiPegawai = cutiPegawaiRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Unknown Cuti Pegawai"));
-        // non-ADMIN/HRD hanya boleh update klaim milik sendiri
+        // non-pemegang CUTI:APPROVE hanya boleh update klaim milik sendiri
         ownershipService.assertOwns(cutiPegawai.getPegawai().getId());
 
         List<LocalDate> working = setWorkingDays(request.getListHari(), cutiPegawai);

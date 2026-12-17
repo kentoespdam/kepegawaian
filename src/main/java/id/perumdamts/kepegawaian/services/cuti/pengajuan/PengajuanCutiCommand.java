@@ -49,7 +49,7 @@ public class PengajuanCutiCommand {
             throw new ConflictException("Duplicate request detected");
         }
         // ADR-0038 + kepegawaian-p6np: ownership di-resolve PERTAMA dari principal
-        // (non-ADMIN/HRD wajib atas nama sendiri -> 403 di sini), baru validator jalan.
+        // (non-pemegang CUTI:APPROVE wajib atas nama sendiri -> 403 di sini), baru validator jalan.
         // Urutan ini mencegah error validator membocorkan status cuti pegawai lain.
         var pegawai = ownershipService.resolvePemohon(request.getPegawaiId());
         cutiPengajuanValidator.validate(request, pegawai.getId());
@@ -145,7 +145,7 @@ public class PengajuanCutiCommand {
     public boolean pembatalan(Long id) {
         var entity = repository.findByIdAndApprovalCutiStatus(id, EApprovalCutiStatus.PENDING)
                 .orElseThrow(() -> new CutiPengajuanNotFoundException("Unknown Cuti Pegawai"));
-        // non-ADMIN/HRD hanya boleh membatalkan cuti milik sendiri
+        // non-pemegang CUTI:APPROVE hanya boleh membatalkan cuti milik sendiri
         ownershipService.assertOwns(entity.getPegawai().getId());
         entity.setApprovalCutiStatus(EApprovalCutiStatus.CANCELED);
         repository.save(entity);

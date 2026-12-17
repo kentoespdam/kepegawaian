@@ -4,6 +4,8 @@
 **ADR**: [ADR-0037](../adr/0037-rbac-permission-per-role-didb-mariadb.md)  
 **Context**: [language-security.md](../context/language-security.md)
 
+> ⚠️ **Status akhir (2026-12-17)**: pola dual-mode di dokumen ini sudah **digantikan** oleh [ADR-0063](../adr/0063-rbac-permission-only-guard.md) — **RBAC permission-only**. Role hanya template; guard hanya `hasAuthority(...)`; Role `ADMIN`/`SYSTEM` tanpa bypass; self-service login + ownership. Katalog final **20 Permission** (V45: `ADMIN`=20, `HRD`=15, `SYSTEM`=2, `USER`=0). Implementasi: epic `kepegawaian-txto`.
+
 ---
 
 ## Ringkasan Arsitektur
@@ -19,7 +21,7 @@ JwtAuthFilter (setiap request JWT masuk)
   └── inject ROLE_xxx + ENTITY:ACTION ke GrantedAuthority Spring
 
 Controller
-  └── @PreAuthorize("hasRole('ADMIN') or hasAuthority('MASTER:DELETE')")
+  └── @PreAuthorize("hasAuthority('MASTER:DELETE')")
 ```
 
 **DevUser** (profile `development`): inject semua permission hardcoded — tidak query DB.
@@ -106,7 +108,7 @@ CREATE TABLE pref_role_permission (
   - `GET /system/permissions` — list semua permission
   - `POST /system/roles/{roleId}/permissions/{permName}` — assign permission ke role
   - `DELETE /system/roles/{roleId}/permissions/{permName}` — revoke permission dari role
-- [x] Proteksi semua endpoint dengan `@PreAuthorize("hasRole('SYSTEM')")`
+- [x] Proteksi semua endpoint sistem (final: `@PreAuthorize("hasAuthority('SYSTEM:MANAGE_USER'|'SYSTEM:MANAGE_ROLE')")`)
 
 ### Step 7 — JOOQ Codegen
 - [x] `./gradlew jooqCodegen` — regenerate JOOQ classes setelah schema change
@@ -124,12 +126,11 @@ CREATE TABLE pref_role_permission (
 
 ---
 
-## Permission Catalogue (✅ di-seed via V31 — ADMIN=20, HRD=15; matrix diubah runtime via API)
+## Permission Catalogue (final ADR-0063, V45: ADMIN=20, HRD=15, SYSTEM=2, USER=0)
 
 | Permission | Deskripsi |
 |------------|-----------|
-| `MASTER:READ` | Baca referensi master |
-| `MASTER:WRITE` | Buat/ubah data master |
+| `MASTER:WRITE` | Buat/ubah data master (baca = login-only) |
 | `MASTER:DELETE` | Hapus (soft) data master |
 | `PEGAWAI:READ` | Baca data pegawai |
 | `PEGAWAI:WRITE` | Buat/ubah data pegawai |
@@ -137,38 +138,38 @@ CREATE TABLE pref_role_permission (
 | `KEPEGAWAIAN:READ` | Baca SK, mutasi, kontrak, SP |
 | `KEPEGAWAIAN:WRITE` | Buat/ubah SK, mutasi, kontrak, SP |
 | `KEPEGAWAIAN:DELETE` | Hapus SK, mutasi, kontrak, SP |
-| `PROFIL:READ` | Baca profil |
-| `PROFIL:UPDATE` | Update profil sendiri (self-service) |
-| `PROFIL:APPROVE` | Approve/reject perubahan profil (HRD/ADMIN) |
-| `CUTI:READ` | Baca data cuti |
-| `CUTI:CREATE` | Ajukan cuti |
+| `PROFIL:READ` | Baca profil semua pegawai (`/admin/profil/...`) |
+| `PROFIL:APPROVE` | Tulis langsung/approve perubahan profil |
+| `CUTI:READ` | Baca data cuti semua pegawai |
 | `CUTI:APPROVE` | Approve/reject cuti |
-| `PENGGAJIAN:READ` | Baca data penggajian |
+| `CUTI:WRITE` | Kelola jenis/kuota cuti |
+| `PENGGAJIAN:READ` | Baca data penggajian & slip semua pegawai |
 | `PENGGAJIAN:WRITE` | Buat/ubah komponen gaji |
+| `PENGGAJIAN:DELETE` | Hapus komponen gaji |
 | `PENGGAJIAN:PROCESS` | Proses batch gaji |
+| `LAPORAN:READ` | Baca laporan |
 | `SYSTEM:MANAGE_USER` | CRUD user Appwrite |
 | `SYSTEM:MANAGE_ROLE` | CRUD role + assign permission |
 
+> Self-service (profil sendiri, cuti sendiri, slip sendiri) tidak memakai Permission: login + ownership check. Nama lama yang dihapus: `MASTER:READ`, `PROFIL:UPDATE`, `CUTI:CREATE`.
+
 ---
 
-## Dual Mode Enforcement (selama transisi)
+## Dual Mode Enforcement (historis, digantikan ADR-0063)
 
-Controller lama yang sudah pakai `hasRole('ADMIN')` **tidak perlu dimigrasi sekaligus**. Pola dual mode:
+Bagian ini mencatat fase transisi lama. **Sejak ADR-0063 semua guard adalah permission-only** — tidak ada cabang `hasRole` di `@PreAuthorize`:
 
 ```java
-// Contoh: sebelum (masih valid)
-@PreAuthorize("hasRole('ADMIN')")
-
-// Contoh: setelah migrasi per-modul (target akhir)
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('MASTER:DELETE')")
-
-// Atau full permission-based jika role-check sudah tidak diperlukan:
+// Guard final (semua controller)
 @PreAuthorize("hasAuthority('MASTER:DELETE')")
+
+// Self-service (profil/cuti/slip milik sendiri)
+@PreAuthorize("isAuthenticated()") // + ownership check di service
 ```
 
-Migrasi per-modul dikerjakan di issue terpisah (tidak di scope issue ini).
+Migrasi permission-only dikerjakan di epic `kepegawaian-txto` (issue `.1`–`.9`).
 
-**Status migrasi per-modul:**
+**Status migrasi per-modul (fase dual-mode historis; seluruhnya sudah dikonversi ke permission-only oleh epic `kepegawaian-txto`):**
 
 - [x] **master** — 17 controller, 54 guard → dual-mode `hasRole('ADMIN') or hasAuthority('MASTER:WRITE'|'MASTER:DELETE')` (kepegawaian-rcpo)
 - [x] **pegawai** — 1 controller, 6 guard (5 WRITE + 1 DELETE) → dual-mode `hasRole('ADMIN') or hasAuthority('PEGAWAI:WRITE'|'PEGAWAI:DELETE')`
@@ -192,11 +193,11 @@ Migrasi per-modul dikerjakan di issue terpisah (tidak di scope issue ini).
 3. **User**: tanpa `DELETE /system/users` — lifecycle mengikuti pegawai; auto-disable (blocked) saat terminasi/hard-delete; `PATCH status` wajib body eksplisit (`@NotNull`); id seragam `String`.
 4. **Guard system module dual-mode** — `SYSTEM:MANAGE_USER` / `SYSTEM:MANAGE_ROLE` kini benar-benar di-enforce (sebelumnya zombie, 0 guard).
 
-**Audit katalog final (setelah migrasi penuh + V34/V35)**: katalog **21 permission** = **semua di-enforce ≥1 controller** (0 zombie, 0 enforced-tanpa-katalog). Matrix seed: ADMIN=21, HRD=14 (minus SYSTEM:*, CUTI:CREATE, PENGGAJIAN:WRITE/PROCESS/DELETE, dan MASTER:READ/CUTI:CREATE yang dihapus), USER=7 (`PEGAWAI:READ`, `PROFIL:READ/UPDATE`, `KEPEGAWAIAN:READ`, `CUTI:READ`, `PENGGAJIAN:READ`, `LAPORAN:READ`).
+**Audit katalog final (pasca ADR-0063 / V45)**: katalog **20 permission** = semua di-enforce ≥1 controller (dijaga test `RbacGuardTest`). Dihapus: `MASTER:READ`, `PROFIL:UPDATE`, `CUTI:CREATE`. Matrix seed V45: `ADMIN`=20, `HRD`=15, `SYSTEM`=2 (`SYSTEM:MANAGE_USER`, `SYSTEM:MANAGE_ROLE`), `USER`=0 (login + self-service). (Catatan historis sebelum ADR-0063: katalog 21, ADMIN=21, HRD=14, USER=7.)
 
-**Read master = login-only** (ADR review 2026-08-13): data referensi master tidak butuh permission — cukup sesi aktif, pola yang sama dengan `/account/me`. Write/delete master tetap `MASTER:WRITE/DELETE` (dual-mode).
+**Read master = login-only** (ADR review 2026-08-13): data referensi master tidak butuh permission — cukup sesi aktif, pola yang sama dengan `/account/me`. Write/delete master tetap `MASTER:WRITE/DELETE` (permission-only).
 
-**Cuti self-service = login-only + ownership check** (ADR-0038 pattern): pengajuan/ubah/klaim/batal cuti terbuka semua pegawai bersesi aktif — bukan karena permission `CUTI:CREATE` (dihapus, V35), tapi karena `CutiOwnershipService` me-resolve identitas dari principal: non-ADMIN/HRD wajib atas nama sendiri (403 jika mencoba pegawai lain). Baca cuti milik sendiri (`GET /cuti/pengajuan/{pegawaiId}/pegawai`, `/{id}`) juga login-only + di-scope ke principal. `GET /cuti/pengajuan` (index semua) tetap `CUTI:READ` untuk tampilan HRD/ADMIN.
+**Cuti self-service = login-only + ownership check** (ADR-0038 pattern): pengajuan/ubah/klaim/batal cuti terbuka semua pegawai bersesi aktif — bukan karena permission `CUTI:CREATE` (dihapus, V35), tapi karena `CutiOwnershipService` me-resolve identitas dari principal: non-pemegang `CUTI:APPROVE` wajib atas nama sendiri (403 jika mencoba pegawai lain). Baca cuti milik sendiri (`GET /cuti/pengajuan/{pegawaiId}/pegawai`, `/{id}`) juga login-only + di-scope ke principal. `GET /cuti/pengajuan` (index semua) tetap `hasAuthority('CUTI:READ')`.
 
 **Catatan gap tersisa**: role `PENGGAJIAN` (seed V21) belum punya permission di matrix — perlu keputusan matrix terpisah (issue follow-up).
 

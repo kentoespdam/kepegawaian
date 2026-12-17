@@ -167,7 +167,7 @@ class GajiKpiControllerTest {
         AppwriteUser appwriteUser = new AppwriteUser();
         appwriteUser.setName("admin_user");
         Authentication auth = new UsernamePasswordAuthenticationToken(appwriteUser, "credentials",
-                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+                List.of(new SimpleGrantedAuthority("PENGGAJIAN:WRITE")));
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
@@ -194,7 +194,7 @@ class GajiKpiControllerTest {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", new byte[]{1, 2, 3});
 
         Authentication auth = new UsernamePasswordAuthenticationToken("custom_user", "credentials",
-                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+                List.of(new SimpleGrantedAuthority("PENGGAJIAN:WRITE")));
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);

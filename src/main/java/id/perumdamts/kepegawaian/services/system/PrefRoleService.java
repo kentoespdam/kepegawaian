@@ -13,8 +13,8 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class PrefRoleService {
-    // ADR-0039: SYSTEM (bootstrap guard endpoint /system/**) & ADMIN (fallback dual-mode hasRole)
-    // tidak bisa dihapus — mencegah lockout/perubahan akses yang tidak disengaja.
+    // ADR-0039: SYSTEM dan ADMIN adalah role inti — tidak bisa dihapus untuk
+    // perlindungan operasional (mencegah lockout), bukan guard akses (ADR-0063).
     private static final Set<String> PROTECTED_ROLES = Set.of("SYSTEM", "ADMIN");
 
     private final PrefRoleRepository repository;

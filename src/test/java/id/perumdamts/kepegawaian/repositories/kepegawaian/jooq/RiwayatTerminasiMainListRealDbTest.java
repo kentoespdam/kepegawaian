@@ -80,17 +80,33 @@ class RiwayatTerminasiMainListRealDbTest {
         assertEquals(page.getContent().size(), ids.size(),
                 "join lampiran_sk (1:N per SK pensiun) menggandakan baris terminasi di halaman");
 
-        // Cek langsung: berapa SK pensiun yang punya >1 lampiran aktif? Bila ada,
-        // join LAMPIRAN_SK pada pageQuery pasti menggandakan baris untuk SK tsb.
-        int skBerLampiranGanda = dsl.selectCount()
+        // Bila ada SK pensiun dengan >1 lampiran aktif, query tetap memilih tepat satu
+        // lampiran (ID terbesar) dan tidak menggandakan baris terminasi.
+        List<Long> skBerLampiranGanda = dsl.select(LAMPIRAN_SK.REF_ID)
                 .from(LAMPIRAN_SK)
                 .where(LAMPIRAN_SK.IS_DELETED.eq(false))
                 .and(LAMPIRAN_SK.REF.eq((byte) EJenisSk.SK_PENSIUN.ordinal()))
                 .groupBy(LAMPIRAN_SK.REF, LAMPIRAN_SK.REF_ID)
                 .having(DSL.count().gt(1))
-                .fetch().size();
-        assertEquals(0, skBerLampiranGanda,
-                "ada riwayat_sk pensiun dengan >1 lampiran aktif — pageQuery akan menggandakan baris");
+                .fetch(LAMPIRAN_SK.REF_ID);
+        for (Long skId : skBerLampiranGanda) {
+            Long lampiranTerbaru = dsl.select(DSL.max(LAMPIRAN_SK.ID))
+                    .from(LAMPIRAN_SK)
+                    .where(LAMPIRAN_SK.IS_DELETED.eq(false))
+                    .and(LAMPIRAN_SK.REF.eq((byte) EJenisSk.SK_PENSIUN.ordinal()))
+                    .and(LAMPIRAN_SK.REF_ID.eq(skId))
+                    .fetchOptional(0, Long.class).orElse(null);
+            List<Long> terminasiIds = dsl.select(RIWAYAT_TERMINASI.ID)
+                    .from(RIWAYAT_TERMINASI)
+                    .where(RIWAYAT_TERMINASI.RIWAYAT_SK_ID.eq(skId))
+                    .and(RIWAYAT_TERMINASI.IS_DELETED.eq(false))
+                    .fetch(RIWAYAT_TERMINASI.ID);
+            for (Long terminasiId : terminasiIds) {
+                RiwayatTerminasiQuery hasil = repo.getById(terminasiId).orElseThrow();
+                assertEquals(lampiranTerbaru, hasil.lampiranSkTerminasi().id(),
+                        "query harus memilih lampiran aktif dengan ID terbesar untuk SK " + skId);
+            }
+        }
     }
 
     @Test

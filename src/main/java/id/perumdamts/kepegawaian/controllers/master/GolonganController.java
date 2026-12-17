@@ -44,7 +44,7 @@ public class GolonganController {
         return CustomResult.any(query.getById(id));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @Operation(summary = "Simpan data baru")
     @PostMapping
     public ResponseEntity<SavedResult<Long>> save(@Valid @RequestBody GolonganPostRequest request) {
@@ -52,7 +52,7 @@ public class GolonganController {
         return CustomResult.save(SavedStatus.build(ESaveStatus.SUCCESS, entity.getId()));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @Operation(summary = "Perbarui data")
     @PutMapping("/{id}")
     public ResponseEntity<SavedResult<Long>> update(@PathVariable Long id, @Valid @RequestBody GolonganPostRequest request) {
@@ -60,7 +60,7 @@ public class GolonganController {
         return CustomResult.save(SavedStatus.build(ESaveStatus.SUCCESS, entity.getId()));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
     @Operation(summary = "Hapus data berdasarkan ID")
     @DeleteMapping("/{id}")
     public ResponseEntity<DeletedResult> deleteById(@PathVariable Long id) {

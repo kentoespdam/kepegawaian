@@ -28,7 +28,7 @@ public class LaporanDaftarPensiunController {
   private final DaftarPensiunService service;
 
   @PreAuthorize(
-      "hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+      "hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
   @Operation(summary = "lap daftar pensiun")
   @GetMapping()
   public ResponseEntity<SingleResult<List<DaftarPensiunResponse>>> fetch(
@@ -37,7 +37,7 @@ public class LaporanDaftarPensiunController {
   }
 
   @PreAuthorize(
-      "hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+      "hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
   @Operation(summary = "lap daftar pensiun count")
   @GetMapping("/count")
   public ResponseEntity<SingleResult<DaftarPensiunCountResponse>> count(
@@ -46,7 +46,7 @@ public class LaporanDaftarPensiunController {
   }
 
   @PreAuthorize(
-      "hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+      "hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
   @Operation(summary = "lap daftar pensiun excel")
   @GetMapping("/excel")
   public ResponseEntity<?> exportExcel(

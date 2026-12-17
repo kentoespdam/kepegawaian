@@ -19,14 +19,14 @@ import java.util.List;
 public class PrefPermissionController {
     private final PrefPermissionService permissionService;
 
-    @PreAuthorize("hasRole('SYSTEM') or hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
     @Operation(summary = "Daftar semua data")
     @GetMapping("/permissions")
     public ResponseEntity<ListResult<AppPermission>> list() {
         return CustomResult.list(List.of(AppPermission.values()));
     }
 
-    @PreAuthorize("hasRole('SYSTEM') or hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
     @Operation(summary = "assign")
     @PostMapping("/roles/{roleId}/permissions/{permName}")
     public ResponseEntity<SavedResult<String>> assign(@PathVariable String roleId, @PathVariable String permName) {
@@ -34,7 +34,7 @@ public class PrefPermissionController {
         return CustomResult.save(SavedStatus.build(ESaveStatus.SUCCESS, "success"));
     }
 
-    @PreAuthorize("hasRole('SYSTEM') or hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.SYSTEM_MANAGE_ROLE + "')")
     @Operation(summary = "revoke")
     @DeleteMapping("/roles/{roleId}/permissions/{permName}")
     public ResponseEntity<DeletedResult> revoke(@PathVariable String roleId, @PathVariable String permName) {

@@ -21,7 +21,7 @@ public class CutiPengajuanQueryService {
 
     public Page<CutiPengajuanResponse> findPage(CutiPengajuanRequest request) {
         // kepegawaian-oo7y (opsi B): non-privileged hanya boleh melihat cuti milik sendiri
-        // lewat index — scope pegawaiId dipaksa = id principal; HRD/ADMIN/DEV bebas
+        // lewat index — scope pegawaiId dipaksa = id principal; pemegang CUTI:APPROVE/DEV bebas
         // (filter pegawaiId dari query tetap dihormati).
         if (!ownershipService.isPrivileged()) {
             request.setPegawaiId(ownershipService.currentPegawaiId());
@@ -31,7 +31,7 @@ public class CutiPengajuanQueryService {
 
     public CutiPengajuanResponse findById(Long id) {
         CutiPengajuanResponse response = queryRepository.getById(id);
-        // ADR-0038: non-ADMIN/HRD hanya boleh membaca detail cuti milik sendiri
+        // ADR-0038: non-pemegang CUTI:APPROVE hanya boleh membaca detail cuti milik sendiri
         ownershipService.assertOwns(response.pegawaiId());
         return response;
     }

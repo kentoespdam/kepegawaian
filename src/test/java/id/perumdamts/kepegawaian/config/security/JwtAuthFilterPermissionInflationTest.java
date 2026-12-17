@@ -43,7 +43,7 @@ class JwtAuthFilterPermissionInflationTest {
                 AppPermission.MASTER_DELETE, AppPermission.PEGAWAI_READ));
         PrefRole user = new PrefRole("USER");
         user.getPermissions().addAll(Set.of(
-                AppPermission.PEGAWAI_READ, AppPermission.PROFIL_UPDATE));
+                AppPermission.PEGAWAI_READ, AppPermission.PROFIL_APPROVE));
 
         when(prefRoleRepository.findAllById(List.of("ADMIN", "USER"))).thenReturn(List.of(admin, user));
 
@@ -52,7 +52,7 @@ class JwtAuthFilterPermissionInflationTest {
                 .toList();
 
         assertEquals(3, result.size(), "duplikat PEGAWAI:READ harus di-collapse");
-        assertTrue(result.containsAll(List.of("MASTER:DELETE", "PEGAWAI:READ", "PROFIL:UPDATE")));
+        assertTrue(result.containsAll(List.of("MASTER:DELETE", "PEGAWAI:READ", "PROFIL:APPROVE")));
     }
 
     @Test

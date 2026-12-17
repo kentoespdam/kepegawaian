@@ -37,21 +37,21 @@ public class CutiPengajuanController {
     private final KlaimCutiCommand klaimCutiCommand;
     private final CutiOwnershipService ownershipService;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.CUTI_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.CUTI_READ + "')")
     @Operation(summary = "List data dengan paginasi")
     @GetMapping
     public ResponseEntity<PageResult<Page<CutiPengajuanResponse>>> index(@Valid @ParameterObject CutiPengajuanRequest request) {
         return CustomResult.page(queryService.findPage(request));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.CUTI_APPROVE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.CUTI_APPROVE + "')")
     @Operation(summary = "index approval")
     @GetMapping("/approval")
     public ResponseEntity<PageResult<Page<CutiApprovalChainResponse>>> indexApproval(@Valid @ParameterObject CutiApprovalChainRequest request) {
         return CustomResult.page(cutiInboxQueryService.findCutiPegawai(request));
     }
 
-    // Self-service: non-ADMIN/HRD hanya bisa melihat daftar cuti milik sendiri (ADR-0038)
+    // Self-service: non-pemegang CUTI:APPROVE hanya bisa melihat daftar cuti milik sendiri (ADR-0038)
     @Operation(summary = "List data dengan paginasi")
     @GetMapping("/{pegawaiId}/pegawai")
     public ResponseEntity<PageResult<Page<CutiPengajuanResponse>>> index(@PathVariable Long pegawaiId, @Valid @ParameterObject CutiPengajuanRequest request) {

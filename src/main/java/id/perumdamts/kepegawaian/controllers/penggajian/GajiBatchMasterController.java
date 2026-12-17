@@ -38,7 +38,7 @@ public class GajiBatchMasterController {
     private final SlipGajiPdfGenerator pdfGenerator;
     private final id.perumdamts.kepegawaian.repositories.pegawai.jpa.PegawaiRepository pegawaiRepository;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "Ambil gaji batch master by periode")
     @GetMapping
     public ResponseEntity<ListResult<GajiBatchMasterResponse>> getGajiBatchMasterByPeriode(
@@ -46,14 +46,14 @@ public class GajiBatchMasterController {
         return CustomResult.list(queryService.findAll(request));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "Ambil gaji batch master by id")
     @GetMapping("/{id}")
     public ResponseEntity<SingleResult<GajiBatchMasterResponse>> getGajiBatchMasterById(@PathVariable Long id) {
         return CustomResult.any(queryService.findById(id).orElse(null));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "Ambil gaji batch master by pegawai id")
     @GetMapping("/pegawai/{pegawaiId}")
     public ResponseEntity<PageResult<Page<GajiBatchMasterResponse>>> getGajiBatchMasterByPegawaiId(
@@ -62,21 +62,21 @@ public class GajiBatchMasterController {
         return CustomResult.page(queryService.findByPegawaiId(pegawaiId, query));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "download table gaji")
     @GetMapping("/download/table-gaji/{rootBatchId}")
     public ResponseEntity<?> downloadTableGaji(@PathVariable String rootBatchId) {
         return queryService.downloadTableGaji(rootBatchId);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "download potongan gaji")
     @GetMapping("/download/potongan-gaji/{rootBatchId}")
     public ResponseEntity<?> downloadPotonganGaji(@PathVariable String rootBatchId) {
         return queryService.downloadPotonganGaji(rootBatchId);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
     @Operation(summary = "download template potongan tambahan per batch")
     @GetMapping("/template/download/{rootBatchId}")
     public ResponseEntity<Resource> downloadTemplatePotonganTambahan(@PathVariable String rootBatchId) {
@@ -87,7 +87,7 @@ public class GajiBatchMasterController {
                 .body(resource);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_WRITE + "')")
     @Operation(summary = "upload potongan tambahan")
     @PatchMapping(value = "upload/{rootBatchId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SavedResult<String>> uploadPotonganTambahan(
@@ -96,12 +96,24 @@ public class GajiBatchMasterController {
         return CustomResult.save(batchPotonganTambahanService.upload(request.getFile(), rootBatchId));
     }
 
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Unduh slip gaji milik sendiri")
     @GetMapping("/{id}/slip-gaji")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "') or hasAuthority('PENGGAJIAN_SLIP_READ') or isAuthenticated()")
     public ResponseEntity<Resource> downloadSlipGaji(@PathVariable Long id) {
         SlipGajiDto slipGaji = queryService.getSlipGaji(id);
         assertSlipAccess(slipGaji);
+        return slipGajiResponse(id, slipGaji);
+    }
 
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PENGGAJIAN_READ + "')")
+    @Operation(summary = "Unduh slip gaji semua pegawai")
+    @GetMapping("/admin/{id}/slip-gaji")
+    public ResponseEntity<Resource> downloadSlipGajiAdmin(@PathVariable Long id) {
+        SlipGajiDto slipGaji = queryService.getSlipGaji(id);
+        return slipGajiResponse(id, slipGaji);
+    }
+
+    private ResponseEntity<Resource> slipGajiResponse(Long id, SlipGajiDto slipGaji) {
         byte[] pdfBytes = pdfGenerator.generatePdf(slipGaji);
         ByteArrayResource resource = new ByteArrayResource(pdfBytes);
 
@@ -119,19 +131,6 @@ public class GajiBatchMasterController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
             throw new ForbiddenException("Akses ditolak: autentikasi diperlukan");
-        }
-
-        boolean isPrivileged = auth.getAuthorities().stream().anyMatch(a -> {
-            String role = a.getAuthority();
-            return "ROLE_ADMIN".equals(role)
-                    || "PENGGAJIAN:READ".equals(role)
-                    || "PENGGAJIAN_SLIP_READ".equals(role)
-                    || "ROLE_HRD".equalsIgnoreCase(role)
-                    || "HRD".equalsIgnoreCase(role);
-        });
-
-        if (isPrivileged) {
-            return;
         }
 
         Object principal = auth.getPrincipal();

@@ -52,13 +52,13 @@ Employee management (kepegawaian) for PERUMDAMTS — Spring Boot REST API.
 
 **Patterns:**
 - Controllers: `CustomResult.any/list/save/delete()` → `{status, statusText, data, timestamp}`.
-- CRUD + `@Valid` + `Errors`; mutating `@PreAuthorize("hasRole('ADMIN')")`; paginated `@ParameterObject`.
+- CRUD + `@Valid` + `Errors`; mutating `@PreAuthorize("hasAuthority('DOMAIN:ACTION')")` (permission-only, no `hasRole`; ADR-0063); self-service = `isAuthenticated()` + ownership; paginated `@ParameterObject`.
 - Soft delete: `is_deleted` flag; never hard-delete.
 - Audit: `created_at/by`, `updated_at/by` via JPA `AuditAware`; Envers revision history.
 - Approval workflows: cuti & profil — PENDING/APPROVED/REJECTED chain.
 - IDs: mostly `Long` auto; `Biodata` keyed by `NIK` (String).
 
-**Auth:** Appwrite JWT via `JwtAuthFilter`. Dev profile, no token → hardcoded admin.
+**Auth:** Appwrite JWT via `JwtAuthFilter`. Role is a template only; Role/Permission guard uses `AppPermission` authority. Dev profile, no token → DEV with all permissions (override `security.dev.permissions` / `SECURITY_DEV_PERMISSIONS`).
 
 **Config:** `application.yml` from env vars. Docker configs in `docker/`.
 
@@ -111,7 +111,7 @@ Indexed as **kepegawaian**. See `.claude/skills/gitnexus/` for skill files.
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **kepegawaian** (20922 symbols, 46989 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project is indexed by GitNexus as **kepegawaian** (21312 symbols, 48246 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
 
 > Index stale? Run `node .gitnexus/run.cjs analyze` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? `npx gitnexus analyze` (npm 11 crash → `npm i -g gitnexus`; #1939).
 

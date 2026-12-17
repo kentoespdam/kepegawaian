@@ -52,7 +52,7 @@ Riwayat daftar rekapitulasi penggajian pegawai milik sesi pengguna yang sedang t
 _Avoid_: Mengembalikan batch penggajian berstatus sebelum `FINISHED` (seperti `PROSES`, `WAIT_APPROVAL`) kepada pegawai reguler.
 
 **Slip Gaji** (SlipGaji):
-Dokumen resmi rincian penerimaan dan potongan perorangan untuk satu **Master Gaji** (`GajiBatchMaster`) dalam format PDF (`GET /penggajian/batch/master/{id}/slip-gaji`). Dilindungi otorisasi kepemilikan data (self-service pegawai sesuai sesi login) atau role berwenang (HRD/Admin) via role/permission management. Hanya dapat diunduh jika status **Batch Gaji** terkait sudah berstatus `FINISHED` (berlaku ketat baik untuk pegawai maupun Admin/HRD).
+Dokumen resmi rincian penerimaan dan potongan perorangan untuk satu **Master Gaji** (`GajiBatchMaster`) dalam format PDF. Unduh slip milik sendiri lewat `GET /penggajian/batch/master/{id}/slip-gaji` (login + ownership check); unduh slip semua pegawai lewat `GET /penggajian/batch/master/admin/{id}/slip-gaji` (guard Permission `PENGGAJIAN:READ`). Hanya dapat diunduh jika status **Batch Gaji** terkait sudah berstatus `FINISHED` (berlaku ketat untuk semua pengguna).
 
 **Proses Master Gaji** (GajiBatchMasterProses):
 Baris rincian per **Komponen Gaji** untuk satu **Master Gaji** — `kode`, `urut`, `nama`, **Jenis Gaji**, `nilai`, `formula`, dan `nilaiFormula` (hasil evaluasi). Ini jejak bagaimana satu angka gaji terbentuk.

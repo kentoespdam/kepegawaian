@@ -2,20 +2,22 @@ package id.perumdamts.kepegawaian.config.security;
 
 import id.perumdamts.kepegawaian.dto.appwrite.AppwriteUser;
 import id.perumdamts.kepegawaian.dto.appwrite.Prefs;
+import id.perumdamts.kepegawaian.enums.AppPermission;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -26,22 +28,12 @@ public class DevAuthFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
     private static final String AUTHORIZATION = "Authorization";
 
-    // Semua permission yang dikenal (katalog docs/plans/rbac-permission-per-role.md),
-    // hardcoded supaya Dev User bisa test semua endpoint tanpa seed DB (ADR-0037).
-    private static final List<String> DEV_PERMISSIONS = List.of(
-            // MASTER:READ sengaja tidak ada — read master terbuka untuk semua user bersesi aktif
-            "MASTER:WRITE", "MASTER:DELETE",
-            "PEGAWAI:READ", "PEGAWAI:WRITE", "PEGAWAI:DELETE",
-            "KEPEGAWAIAN:READ", "KEPEGAWAIAN:WRITE", "KEPEGAWAIAN:DELETE",
-            "PROFIL:READ", "PROFIL:UPDATE", "PROFIL:APPROVE",
-            // CUTI:CREATE sengaja tidak ada — pengajuan cuti self-service login-only + ownership check
-            "CUTI:READ", "CUTI:APPROVE",
-            "PENGGAJIAN:READ", "PENGGAJIAN:WRITE", "PENGGAJIAN:DELETE", "PENGGAJIAN:PROCESS",
-            "LAPORAN:READ", "CUTI:WRITE",
-            "SYSTEM:MANAGE_USER", "SYSTEM:MANAGE_ROLE");
-
-    @Value("${security.dev.roles:ADMIN,SYSTEM}")
-    private String devRoles;
+    // Override Permission untuk uji 403 di dev:
+    // - kosong / tidak di-set -> semua Permission dari enum AppPermission
+    // - daftar dipisah koma   -> hanya Permission yang disebut (format ENTITY:ACTION)
+    // - "none"                -> tanpa Permission
+    @Value("${security.dev.permissions:}")
+    private String devPermissions;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -55,9 +47,8 @@ public class DevAuthFilter extends OncePerRequestFilter {
         }
 
         try {
-            Set<String> roles = Set.of(devRoles.split(","));
             Prefs prefs = new Prefs();
-            prefs.setRoles(roles);
+            prefs.setRoles(Set.of());
 
             AppwriteUser devUser = new AppwriteUser(
                     null, null, Boolean.FALSE, null, null,
@@ -66,7 +57,7 @@ public class DevAuthFilter extends OncePerRequestFilter {
             devUser.set$id("DEV");
 
             List<SimpleGrantedAuthority> authorities = new ArrayList<>(devUser.getAuthorities());
-            authorities.addAll(DEV_PERMISSIONS.stream().map(SimpleGrantedAuthority::new).toList());
+            authorities.addAll(resolvePermissions());
 
             UsernamePasswordAuthenticationToken auth =
                     new UsernamePasswordAuthenticationToken(devUser, null, authorities);
@@ -76,6 +67,32 @@ public class DevAuthFilter extends OncePerRequestFilter {
         } finally {
             SecurityContextHolder.clearContext();
         }
+    }
+
+    List<SimpleGrantedAuthority> resolvePermissions() {
+        String raw = devPermissions == null ? "" : devPermissions.trim();
+        if (raw.isEmpty()) {
+            return allPermissions();
+        }
+        if ("none".equalsIgnoreCase(raw)) {
+            return List.of();
+        }
+        Set<String> known = Set.copyOf(Arrays.stream(AppPermission.values())
+                .map(AppPermission::getAuthority)
+                .toList());
+        return Arrays.stream(raw.split(","))
+                .map(String::trim)
+                .filter(known::contains)
+                .distinct()
+                .map(SimpleGrantedAuthority::new)
+                .toList();
+    }
+
+    private List<SimpleGrantedAuthority> allPermissions() {
+        return Arrays.stream(AppPermission.values())
+                .map(AppPermission::getAuthority)
+                .map(SimpleGrantedAuthority::new)
+                .toList();
     }
 
     private boolean hasBearerToken(HttpServletRequest request) {

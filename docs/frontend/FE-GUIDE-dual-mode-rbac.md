@@ -1,35 +1,27 @@
-# FE Guide — Memahami Dual-Mode RBAC (Role + Permission)
+# FE Guide — RBAC Permission-Only (ADR-0063)
 
-> Dokumen **pembelajaran** untuk tim **Frontend**: menjelaskan apa itu "dual-mode RBAC" yang diimplementasikan di backend, kenapa polanya seperti itu, dan apa dampaknya pada cara FE membangun UI berbasis akses.
+> Dokumen **pembelajaran** untuk tim **Frontend**: menjelaskan model RBAC permission-only yang berlaku setelah ADR-0063, dan apa dampaknya pada cara FE membangun UI berbasis akses.
 
 | Item | Nilai |
 |------|-------|
 | Branch | `rewrite/master-cqrs` |
-| Tanggal | 2026-08-14 |
-| Status | ✅ **LIVE 100%** — semua modul sudah dual-mode (bukan lagi sebagian) |
-| ADR | [ADR-0037](../adr/0037-rbac-permission-per-role-didb-mariadb.md) — RBAC permission granular per role |
-| Dokumen terkait | [FE-CONTRACT-profil-update-approval-rbac.md](./FE-CONTRACT-profil-update-approval-rbac.md) (kontrak API), [Plan RBAC](../plans/rbac-permission-per-role.md) |
-| Issue utama | `kepegawaian-9b6l` (RBAC — ✅ closed) |
+| Tanggal | 2026-12-17 |
+| Status | ✅ **Permission-only** — Role bukan guard; Permission satu-satunya guard |
+| ADR | [ADR-0063](../adr/0063-rbac-permission-only-guard.md) (menggantikan pola dual-mode ADR-0037) |
+| Dokumen terkait | [FE-CONTRACT-profil-update-approval-rbac.md](./FE-CONTRACT-profil-update-approval-rbac.md) (kontrak API), [FE-RECOMMENDATION-rbac-permission-only.md](./FE-RECOMMENDATION-rbac-permission-only.md), [Plan RBAC](../plans/rbac-permission-per-role.md) |
+| Issue epic | `kepegawaian-txto` |
 
 ---
 
-## 1. Latar Belakang — Kenapa Ada Dual Mode
+## 1. Latar Belakang — Dari Dual Mode ke Permission-Only
 
-Dulu setiap endpoint backend hanya dicek berdasarkan **role** (`hasRole('ADMIN')`). Masalahnya: role itu label kasar. Mau kasih akses "bisa approve cuti tapi tidak boleh hapus master"? Tidak bisa — harus buat role baru atau kasih semuanya.
+Sebelumnya backend memakai **dual-mode**: guard berbentuk `hasRole('ADMIN') or hasAuthority('...')`, sehingga Role `ADMIN` dan `SYSTEM` selalu lolos otomatis.
 
-Solusi: backend menambah lapisan **permission granular** (format `ENTITY:ACTION`, mis. `CUTI:APPROVE`), disimpan di MariaDB, dan diikat ke role. Tapi memigrasi puluhan controller sekaligus berisiko memutus akses user yang sudah berjalan.
+ADR-0063 menghapus pola itu:
 
-**Dual mode** = pola transisi yang dipilih (ADR-0037):
-
-```java
-// Sebelum (cek role saja)
-@PreAuthorize("hasRole('ADMIN')")
-
-// Sesudah (dual mode: role ATAU permission)
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('CUTI:APPROVE')")
-```
-
-Artinya: **izin lama tidak pernah dicabut** — permission hanya *menambah* jalur akses. Tidak ada endpoint yang menyempit selama migrasi. Sekarang seluruh modul sudah selesai di-migrasi (status 100% dual-mode), dan beberapa jalur sengaja *tidak* dual-mode lagi (lihat section 4).
+- **Permission adalah satu-satunya guard.** Controller hanya memakai `hasAuthority('DOMAIN:ACTION')`; tidak ada lagi cabang `hasRole` di `@PreAuthorize`.
+- **Role tidak memberi akses langsung.** Role hanya **shortcut/template** kumpulan Permission. Role `ADMIN` dan `SYSTEM` tidak punya bypass otomatis — kalau Permission-nya kosong, akses ditolak (403).
+- **Self-service tidak memakai Permission.** Aksi milik sendiri (profil sendiri, cuti sendiri, slip gaji sendiri) cukup **login + ownership check**.
 
 ---
 
@@ -37,10 +29,10 @@ Artinya: **izin lama tidak pernah dicabut** — permission hanya *menambah* jalu
 
 | Istilah | Sumber | Contoh | Ciri |
 |---------|--------|--------|------|
-| **Role** | Appwrite (`prefs.roles`) | `ADMIN`, `HRD`, `USER`, `SYSTEM` | Label; satu user bisa punya banyak role |
-| **Permission** | MariaDB (`pref_permission` + `pref_role_permission`) | `CUTI:APPROVE`, `MASTER:WRITE` | Unit akses granular; terikat ke role via join table |
+| **Role** | Appwrite (`prefs.roles`) | `ADMIN`, `HRD`, `USER`, `SYSTEM` | Template pengelompokan Permission; **bukan guard** |
+| **Permission** | MariaDB (`pref_permission` + `pref_role_permission`) | `CUTI:APPROVE`, `MASTER:WRITE` | Satu-satunya guard endpoint/aksi |
 
-**Aturan union**: permission user = **gabungan (union)** semua permission dari semua role-nya. Role tanpa permission di matriks → user tetap login, tapi tidak mendapat permission apa pun dari role itu.
+**Aturan union**: Permission user = **gabungan (union)** semua Permission dari semua Role-nya. Role tanpa Permission di matriks → user tetap login, tetapi tidak mendapat Permission apa pun dari Role itu.
 
 ### Bagaimana server memutuskan akses (di luar kendali FE)
 
@@ -49,128 +41,130 @@ Request JWT masuk
   └── JwtAuthFilter
         ├── validasi token Appwrite → identitas user
         ├── baca roles dari prefs.roles  (["ADMIN", "HRD"])
-        ├── query permission dari MariaDB untuk role-role tsb
-        └── inject ke Spring: ROLE_ADMIN, ROLE_HRD  +  CUTI:APPROVE, MASTER:WRITE, ...
+        ├── query Permission dari MariaDB untuk role-role tsb
+        └── inject ke Spring: CUTI:APPROVE, MASTER:WRITE, ...  (+ ROLE_xxx untuk info)
 
 Controller
-  └── @PreAuthorize("hasRole('ADMIN') or hasAuthority('CUTI:APPROVE')")
-        → lolos bila salah satu authority di atas ada
+  └── @PreAuthorize("hasAuthority('CUTI:APPROVE')")
+        → lolos hanya bila authority tersebut ada
 ```
 
-> ⚠️ **Poin kunci untuk FE**: proses ini **sepenuhnya di server**. FE **tidak perlu dan tidak boleh** mengirim permission, role, atau header khusus (mis. `X-Role`) ke backend. Satu-satunya yang FE kirim adalah token. Backend yang memutuskan 200/401/403.
+> ⚠️ **Poin kunci untuk FE**: proses ini **sepenuhnya di server**. FE **tidak perlu dan tidak boleh** mengirim Permission, Role, atau header khusus (mis. `X-Role`) ke backend. Satu-satunya yang FE kirim adalah token. Backend yang memutuskan 200/401/403.
 
 ---
 
 ## 3. Pola Guard yang Dipakai Backend
 
-Semua guard mengikuti satu dari tiga pola:
+Sekarang hanya ada dua pola:
 
 ```java
-// 1. Dual-mode (paling umum) — role lama ATAU permission baru
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('CUTI:APPROVE')")
+// 1. Permission-only — semua endpoint pengelolaan/bisnis
+@PreAuthorize("hasAuthority('CUTI:APPROVE')")
+@PreAuthorize("hasAuthority('PROFIL:READ')")
+@PreAuthorize("hasAuthority('SYSTEM:MANAGE_ROLE')")
 
-// 2. Dual-mode khusus modul system — role SYSTEM ATAU permission manajemen
-@PreAuthorize("hasRole('SYSTEM') or hasAuthority('SYSTEM:MANAGE_USER'|'SYSTEM:MANAGE_ROLE')")
-
-// 3. Login-only — TANPA guard permission, cukup sesi aktif
-//    (tidak ada @PreAuthorize; ditangani WebSecurity anyRequest().authenticated())
+// 2. Login-only — tanpa guard Permission, cukup sesi aktif
+//    Contoh: baca data referensi master, self-service cuti
+//    (WebSecurity anyRequest().authenticated() + ownership check di service)
 ```
 
 Contoh nyata di kode:
 
-| File | Guard |
-|------|-------|
-| `PelatihanController.java:23` (read profil) | `hasRole('ADMIN') or hasAuthority('PROFIL:READ')` |
-| `AdminPendidikanController.java:20` (approval profil) | `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` |
-| `CutiApprovalController.java:28` | `hasRole('ADMIN') or hasAuthority('CUTI:APPROVE')` |
-| `GajiBatchRootController.java:49` (proses gaji) | `hasRole('ADMIN') or hasAuthority('PENGGAJIAN:PROCESS')` |
-| `LaporanDnpController.java:21` | `hasRole('ADMIN') or hasAuthority('LAPORAN:READ')` |
-| `PrefRoleController.java` (manajemen role) | `hasRole('SYSTEM') or hasAuthority('SYSTEM:MANAGE_ROLE')` |
+| File / area | Guard |
+|-------------|-------|
+| `CutiApprovalController.java` | `hasAuthority('CUTI:APPROVE')` |
+| `GajiBatchRootController.java` (proses gaji) | `hasAuthority('PENGGAJIAN:PROCESS')` |
+| `LaporanDnpController.java` | `hasAuthority('LAPORAN:READ')` |
+| `PrefRoleController.java` (manajemen role) | `hasAuthority('SYSTEM:MANAGE_ROLE')` |
+| `AdminBiodataController.java` (baca pengelolaan profil) | `hasAuthority('PROFIL:READ')` |
+| `AdminPendidikanController.java` (tulis admin profil) | `hasAuthority('PROFIL:APPROVE')` |
 
-### Status migrasi per modul (semua ✅ selesai)
+### Status per modul (semua ✅ permission-only)
 
 | Modul | Permission yang di-enforce |
 |-------|----------------------------|
-| master | `MASTER:WRITE`, `MASTER:DELETE` (read = login-only, lihat section 4) |
+| master | `MASTER:WRITE`, `MASTER:DELETE` (baca = login-only) |
 | pegawai | `PEGAWAI:READ`, `PEGAWAI:WRITE`, `PEGAWAI:DELETE` |
 | kepegawaian | `KEPEGAWAIAN:READ`, `KEPEGAWAIAN:WRITE`, `KEPEGAWAIAN:DELETE` |
-| profil | `PROFIL:READ`, `PROFIL:UPDATE`, `PROFIL:APPROVE` |
-| cuti | `CUTI:READ`, `CUTI:WRITE`, `CUTI:APPROVE` |
-| penggajian | `PENGGAJIAN:READ`, `PENGGAJIAN:WRITE`, `PENGGAJIAN:DELETE`, `PENGGAJIAN:PROCESS` |
+| profil | `PROFIL:READ` (baca admin), `PROFIL:APPROVE` (tulis admin); self-service login + ownership |
+| cuti | `CUTI:READ`, `CUTI:WRITE`, `CUTI:APPROVE`; pengajuan/ubah/klaim/batal sendiri login + ownership |
+| penggajian | `PENGGAJIAN:READ`, `PENGGAJIAN:WRITE`, `PENGGAJIAN:DELETE`, `PENGGAJIAN:PROCESS`; slip sendiri login + ownership |
 | laporan | `LAPORAN:READ` |
 | system | `SYSTEM:MANAGE_USER`, `SYSTEM:MANAGE_ROLE` |
 
 ---
 
-## 4. Tiga "Tier" Akses — Penting untuk UX FE
+## 4. Tiga Kelompok Akses — Penting untuk UX FE
 
-Setelah migrasi selesai, akses di app ini terbagi tiga tier. FE **harus tahu tier mana** untuk setiap halaman agar tidak salah show/hide:
+### Kelompok 1 — Permission-only (pengelolaan data & aksi bisnis)
 
-### Tier 1 — Dual-mode guard (mayoritas endpoint bisnis)
+Akses = **memegang Permission** yang disebut guard (mis. `CUTI:READ`, `PROFIL:APPROVE`).
 
-Akses = **punya `ROLE_ADMIN`** ATAU **memegang permission** (mis. `CUTI:READ`).
+- Role `ADMIN` tidak otomatis lolos; user harus punya Permission lewat Role-nya.
+- Role lain (mis. `HRD`) juga lolos sesuai Permission yang ter-seed di Role-nya.
+- **Implikasi FE**: gate menu/tombol hanya dari daftar `permissions` di `GET /account/me`. Jangan cek role apa pun.
 
-- ADMIN selalu lolos (guard punya cabang `hasRole('ADMIN')`).
-- HRD dan role lain lolos bila role-nya ter-seed permission tsb (lihat matriks section 5).
-- **Implikasi FE**: user non-ADMIN bisa saja punya akses (mis. HRD yang pegang `PROFIL:APPROVE`). Jangan sembunyikan fitur hanya karena "bukan ADMIN".
-
-### Tier 2 — Login-only (cukup sesi aktif, TANPA permission)
-
-Beberapa jalur sengaja **tidak** butuh permission — siapa pun yang login boleh akses:
+### Kelompok 2 — Login-only (cukup sesi aktif, TANPA Permission)
 
 | Jalur | Contoh endpoint |
 |-------|-----------------|
-| Read data master (referensi) | `GET /master/*` (jabatan, organisasi, golongan, jenis-*, dll.) — `MASTER:READ` dihapus dari katalog (V34) |
-| Cuti self-service (create/update/klaim/batal) | `POST/PUT/DELETE /cuti/pengajuan/...` — `CUTI:CREATE` dihapus (V35); **plus ownership check** |
+| Baca data master (referensi) | `GET /master/*` (jabatan, organisasi, golongan, jenis-*, dll.) — `MASTER:READ` dihapus |
+| Cuti self-service (create/update/klaim/batal) | `POST/PUT/DELETE /cuti/pengajuan/...` — `CUTI:CREATE` dihapus; **plus ownership check** |
 | Baca cuti milik sendiri | `GET /cuti/pengajuan/{pegawaiId}/pegawai`, `GET /cuti/pengajuan/{id}` |
+| Profil self-service (baca/tulis) | `/profil/...` — baca login-only, tulis login + ownership, selalu masuk antrian approval |
+| Slip gaji milik sendiri | `GET /penggajian/batch/master/{id}/slip-gaji` — login + ownership |
+| Riwayat penggajian sendiri | `GET /penggajian/batch/master/self` — login-only |
 | Referensi lintas modul | `GET /cuti/jenis*`, `GET /penggajian/tunjangan`, `GET /cuti/pengajuan/{tgl}/{tgl}/total-hari-kerja` |
 
 **Implikasi FE**:
-- Dropdown data referensi (jabatan, jenis cuti, dsb.) boleh ditampilkan untuk **semua user yang login** — jangan gate dengan permission.
-- Form pengajuan cuti boleh tampil untuk semua pegawai; tapi server **ownership check**: non-ADMIN/HRD yang mengirim `pegawaiId` milik orang lain → **403** (dan read cuti orang lain → 404/tersembunyi, lihat section 6).
+- Dropdown data referensi boleh ditampilkan untuk **semua user yang login** — jangan gate dengan Permission.
+- Form pengajuan cuti dan halaman profil self boleh tampil untuk semua pegawai yang login; server tetap menegakkan ownership check.
+- Halaman pengelolaan profil memakai `/admin/profil/...` (`PROFIL:READ` untuk baca, `PROFIL:APPROVE` untuk tulis).
+- Halaman pengelolaan slip memakai `/penggajian/batch/master/admin/{id}/slip-gaji` (`PENGGAJIAN:READ`).
 
-### Tier 3 — Permission-only (akses menyempit — perbaikan keamanan)
+### Kelompok 3 — Login + ownership check (self-service)
 
-Beberapa jalur yang tadinya terbuka untuk semua user login kini **dipersempit**:
+Baca/tulis data sendiri tetap bisa diakses semua user login, tetapi server membatasi ke data milik principal:
 
-| Jalur | Guard | Dampak |
-|-------|-------|--------|
-| Antrian approval profil | `PROFIL:APPROVE` | User tanpa permission ini tidak bisa lagi melihat/menyetujui antrian (sebelumnya terbuka) |
-| Manajemen role/permission/user | `SYSTEM:MANAGE_ROLE` / `SYSTEM:MANAGE_USER` | User biasa tidak bisa lagi membaca daftar role & permission (sebelumnya bocor) |
-
-**Implikasi FE**: halaman ini hanya tampil untuk ADMIN / pemegang permission terkait.
-
-> ⚠️ **Ringkasan cepat**: "boleh baca referensi" ≠ "boleh baca data pegawai". Referensi = login saja; data bisnis = dual-mode; approval/manajemen = permission-only.
+- Baca profil sendiri via `/profil/...`; target milik orang lain → 404 (disamarkan).
+- Tulis profil sendiri via `/profil/...`; target milik orang lain → 403, dan perubahan selalu masuk antrian approval.
+- Baca cuti sendiri dan unduh slip sendiri; target milik orang lain → 403/404 sesuai jalur.
 
 ---
 
 ## 5. Katalog Permission & Matriks Seed
 
-Katalog final: **21 permission**, semuanya di-enforce ≥1 controller (0 zombie).
+Katalog final: **20 Permission**, semuanya di-enforce ≥1 controller (0 zombie).
 
-| Permission | Arti | ADMIN | HRD | USER |
-|------------|------|:-----:|:---:|:----:|
-| `MASTER:WRITE` / `MASTER:DELETE` | Kelola data master | ✅ | ✅ | — |
-| `PEGAWAI:READ` | Baca data pegawai | ✅ | ✅ | ✅ |
-| `PEGAWAI:WRITE` / `PEGAWAI:DELETE` | Kelola data pegawai | ✅ | ✅ | — |
-| `KEPEGAWAIAN:READ` | Baca SK, mutasi, kontrak, SP | ✅ | ✅ | ✅ |
-| `KEPEGAWAIAN:WRITE` / `KEPEGAWAIAN:DELETE` | Kelola SK, mutasi, kontrak, SP | ✅ | ✅ | — |
-| `PROFIL:READ` | Baca profil | ✅ | ✅ | ✅ |
-| `PROFIL:UPDATE` | Update profil sendiri (self-service) | ✅ | ✅ | ✅ |
-| `PROFIL:APPROVE` | Approve antrian perubahan profil | ✅ | ✅ | — |
-| `CUTI:READ` | Baca data cuti | ✅ | ✅ | ✅ |
-| `CUTI:WRITE` | Kelola jenis/kuota cuti | ✅ | ✅ | — |
-| `CUTI:APPROVE` | Approve/reject cuti | ✅ | ✅ | — |
-| `PENGGAJIAN:READ` | Baca data penggajian | ✅ | ✅ | ✅ |
-| `PENGGAJIAN:WRITE` / `PENGGAJIAN:DELETE` | Kelola komponen gaji | ✅ | — | — |
-| `PENGGAJIAN:PROCESS` | Proses batch gaji | ✅ | — | — |
-| `LAPORAN:READ` | Baca laporan | ✅ | ✅ | ✅ |
-| `SYSTEM:MANAGE_USER` | CRUD user Appwrite | ✅ | — | — |
-| `SYSTEM:MANAGE_ROLE` | CRUD role + assign permission | ✅ | — | — |
+| Permission | Arti |
+|------------|------|
+| `MASTER:WRITE`, `MASTER:DELETE` | Kelola data master (baca = login-only) |
+| `PEGAWAI:READ` | Baca data pegawai |
+| `PEGAWAI:WRITE`, `PEGAWAI:DELETE` | Kelola data pegawai |
+| `KEPEGAWAIAN:READ` | Baca SK, mutasi, kontrak, SP |
+| `KEPEGAWAIAN:WRITE`, `KEPEGAWAIAN:DELETE` | Kelola SK, mutasi, kontrak, SP |
+| `PROFIL:READ` | Baca profil semua pegawai (lewat `/admin/profil/...`) |
+| `PROFIL:APPROVE` | Tulis langsung/approve perubahan profil |
+| `CUTI:READ` | Baca data cuti semua pegawai |
+| `CUTI:APPROVE` | Approve/reject cuti |
+| `CUTI:WRITE` | Kelola jenis/kuota cuti |
+| `PENGGAJIAN:READ` | Baca data penggajian dan slip semua pegawai |
+| `PENGGAJIAN:WRITE`, `PENGGAJIAN:DELETE` | Kelola komponen gaji |
+| `PENGGAJIAN:PROCESS` | Proses batch gaji |
+| `LAPORAN:READ` | Baca laporan |
+| `SYSTEM:MANAGE_USER` | CRUD user Appwrite |
+| `SYSTEM:MANAGE_ROLE` | CRUD role + assign Permission |
 
-> ✅ **HRD kini punya akses yang sebelumnya tidak dimiliki**: write/delete master, write/delete pegawai, approve profil & cuti, kelola jenis/kuota cuti (`CUTI:WRITE`), dan baca laporan. Kalau FE sebelumnya menyembunyikan fitur admin untuk HRD, **sekarang harus ditampilkan**.
->
-> ⚠️ Matriks ini **bisa berubah runtime** via API `POST/DELETE /system/roles/{roleId}/permissions/{permName}` (khusus `SYSTEM`). Jangan hardcode matriks di FE — ambil dari `GET /account/me` (section 7).
+### Matriks seed awal (V45)
+
+| Role | Permission |
+|------|-----------|
+| `ADMIN` | 20 Permission (semua) |
+| `HRD` | 15 Permission operasional |
+| `USER` | 0 Permission (hanya login + self-service) |
+| `SYSTEM` | 2 Permission (`SYSTEM:MANAGE_USER`, `SYSTEM:MANAGE_ROLE`) |
+
+> ⚠️ Matriks ini **bisa berubah runtime** via API assign/revoke Permission. Jangan hardcode matriks di FE — ambil dari `GET /account/me` (section 7).
 
 ---
 
@@ -179,16 +173,16 @@ Katalog final: **21 permission**, semuanya di-enforce ≥1 controller (0 zombie)
 | Kode | Arti | Kapan |
 |------|------|-------|
 | **401** | Tidak login / token invalid | Token hilang/kedaluwarsa |
-| **403** | Login tapi tidak punya akses (guard gagal) | Dual-mode & permission-only guard menolak |
-| **404** | Data tidak ada **atau** sengaja disamarkan | Ownership check profil/cuti: target milik orang lain di-respon 404 (bukan 403) agar tidak bocor info |
+| **403** | Login tapi tidak punya Dashboard/Permission yang dibutuhkan, atau melanggar ownership saat menulis | Guard Permission-only atau ownership check menolak |
+| **404** | Data tidak ada **atau** sengaja disamarkan | Ownership read: target milik orang lain → 404 (bukan 403) agar tidak bocor info |
 
-> ⚠️ **Jangan infer "boleh akses" dari 404.** Pada jalur ownership (Tier 2), 404 bisa berarti "data orang lain" — itu desain, bukan bug. FE cukup tampilkan "tidak ditemukan".
+> ⚠️ **Jangan infer "boleh akses" dari 404.** Pada jalur ownership, 404 bisa berarti "data orang lain" — itu desain, bukan bug. FE cukup tampilkan "tidak ditemukan".
 
 ---
 
 ## 7. Membangun UI Berbasis Akses: `GET /account/me`
 
-Endpoint ini sudah live dan merupakan **satu-satunya sumber kebenaran** untuk show/hide menu:
+Endpoint ini adalah **satu-satunya sumber kebenaran** untuk show/hide menu:
 
 ```http
 GET /api/account/me
@@ -203,51 +197,52 @@ GET /api/account/me
     "roles": ["ADMIN", "HRD"],
     "permissions": ["MASTER:DELETE", "PEGAWAI:READ", "PROFIL:APPROVE"]
   },
-  "timestamp": "2026-08-14 14:30:00"
+  "timestamp": "2026-12-17 14:30:00"
 }
 ```
 
 - `roles` dan `permissions` ter-sort; `permissions` = union sesuai matriks DB saat itu.
-- Butuh login (Bearer token; di dev pakai DevUser).
+- Butuh login (Bearer token; di dev pakai DevUser dengan Permission dari konfigurasi/ semua Permission).
 
 ### Aturan emas FE
 
-1. **Ambil akses dari `permissions` + `roles`, jangan hardcode per user.** Matriks berubah runtime — user yang sama bisa berubah aksesnya.
-2. **Ingat dual-mode**: user dengan `roles` berisi `ADMIN` otomatis lolos semua guard dual-mode, **walau** list `permissions`-nya kosong. Logika show/hide harus menganggap ADMIN = punya semua akses Tier 1.
-3. **UI hide hanyalah UX — keamanan di server.** Kalau UI salah sembunyi/tampil, yang terjadi paling parah adalah menu yang tidak relevan; backend tetap menolak akses yang tidak berhak.
-4. **Login-only (Tier 2)**: jangan sembunyikan berdasarkan permission. Tampilkan untuk semua yang login.
-5. **Permission-only (Tier 3)**: sembunyikan fitur approval/manajemen kecuali user punya permission terkait (atau role ADMIN/SYSTEM).
+1. **Gunakan `permissions` saja untuk gating menu/tombol.** Jangan hardcode per user dan jangan cek `roles.includes('ADMIN')`.
+2. **Role `ADMIN`/`SYSTEM` tidak otomatis lolos.** Kalau `permissions` kosong, menu terkait tidak muncul dan backend menolak (403).
+3. **UI hide hanyalah UX — keamanan di server.** Backend tetap menolak akses yang tidak berhak.
+4. **Login-only (Kelompok 2)**: jangan sembunyikan berdasarkan Permission. Tampilkan untuk semua yang login.
+5. **Self-service (Kelompok 3)**: tampilkan untuk semua yang login; tangani 403/404 ownership.
 
 ---
 
 ## 8. Checklist Praktis Tim FE
 
-- [ ] Refactor logika akses ke helper berbasis `GET /account/me` (roles + permissions), bukan cek `roles.includes('ADMIN')` saja.
-- [ ] Sembunyikan/tampilkan menu per permission (`CUTI:APPROVE`, `PROFIL:APPROVE`, `PENGGAJIAN:PROCESS`, `LAPORAN:READ`, `SYSTEM:MANAGE_*`, dst.).
-- [ ] Tampilkan fitur admin untuk **HRD** yang sebelumnya disembunyikan (HRD = 14 permission termasuk master/pegawai write + approve).
-- [ ] Pastikan dropdown data referensi (master, jenis cuti, dst.) **tidak** di-gate permission — cukup login.
-- [ ] Form pengajuan cuti tampil untuk semua pegawai login; siapkan handling **403** (bukan miliknya) dan **404** (ownership read).
+- [ ] Refactor logika akses ke helper berbasis `permissions` dari `GET /account/me`; hapus cek role.
+- [ ] Sembunyikan/tampilkan menu per Permission (`CUTI:APPROVE`, `PROFIL:READ`, `PROFIL:APPROVE`, `PENGGAJIAN:PROCESS`, `LAPORAN:READ`, `SYSTEM:MANAGE_*`, dst.).
+- [ ] Halaman baca profil admin/HRD pakai `/admin/profil/...`; halaman self tetap `/profil/...`.
+- [ ] Halaman unduh slip admin/HRD pakai `/penggajian/batch/master/admin/{id}/slip-gaji`; slip sendiri tetap `/{id}/slip-gaji`.
+- [ ] Pastikan dropdown data referensi **tidak** di-gate Permission — cukup login.
+- [ ] Form pengajuan cuti dan halaman self tampil untuk semua pegawai login; siapkan handling **403** (bukan miliknya) dan **404** (ownership read).
+- [ ] Hapus penggunaan nama lama `PROFIL:UPDATE`, `CUTI:CREATE`, `MASTER:READ`, `PENGGAJIAN_SLIP_READ`.
 - [ ] Jangan kirim field/header `role` atau `permission` dari FE ke backend — server yang memutuskan.
-- [ ] Regenerate tipe dari OpenAPI bila perlu; guard tidak mengubah bentuk envelope respons (section 6 di FE-CONTRACT).
 
 ---
 
 ## 9. FAQ
 
-**Q: Apakah FE perlu mengirim permission saat memanggil API?**
-Tidak. Semua inflasi permission dilakukan server dari token. FE cukup kirim Bearer token.
+**Q: Apakah FE perlu mengirim Permission saat memanggil API?**
+Tidak. Semua inflation Permission dilakukan server dari token. FE cukup kirim Bearer token.
 
-**Q: Kenapa user saya bisa akses padahal permission-nya tidak ada di `permissions`?**
-Kemungkinan user itu `ADMIN` (dual-mode `hasRole('ADMIN')` selalu lolos) atau endpoint-nya login-only (Tier 2). Cek tier endpoint-nya.
+**Q: Kenapa user dengan role `ADMIN` bisa kena 403?**
+Karena Role bukan guard. User hanya lolos bila memegang Permission yang diminta. Cek daftar `permissions` dari `GET /account/me`.
 
-**Q: Kenapa read master tidak butuh permission?**
-Keputusan desain (review 2026-08-13): data referensi boleh dipakai siapa pun yang login, pola sama dengan `/account/me`. Write/delete master tetap butuh `MASTER:WRITE`/`MASTER:DELETE`.
+**Q: Kenapa read master tidak butuh Permission?**
+Keputusan desain: data referensi boleh dipakai siapa pun yang login. Tulis/hapus master tetap butuh `MASTER:WRITE`/`MASTER:DELETE`.
 
 **Q: Apa bedanya 403 dan 404 di jalur cuti/profil self-service?**
-403 = bukan punyamu saat menulis (create/update/klaim/batal). 404 = bukan punyamu saat membaca — sengaja disamarkan agar tidak bisa "menebak" data pegawai lain.
+403 = bukan milikmu saat menulis (create/update/klaim/batal). 404 = bukan milikmu saat membaca — sengaja disamarkan agar tidak bisa "menebak" data pegawai lain.
 
 **Q: Apakah ada endpoint yang aksesnya menyempit dibanding dulu?**
-Ada dua yang disengaja: antrian approval profil (`PROFIL:APPROVE`) dan manajemen system (`SYSTEM:MANAGE_*`) — sebelumnya terbuka untuk semua user login, sekarang hanya untuk yang berhak. Selain itu tidak ada penyempitan (dual-mode menjamin).
+Ada, disengaja: role `USER` kini tanpa Permission sehingga tidak lagi bisa membaca data bisnis/all-slip lewat endpoint admin; role `ADMIN` juga tidak lagi otomatis lolos. Semua pengelolaan wajib lewat Permission; self-service tetap login + ownership.
 
-**Q: Role `PENGGAJIAN` di seed lama tidak ada permission-nya, gimana?**
-Benar — itu gap yang tercatat (role `PENGGAJIAN` seed V21 belum punya matriks; issue follow-up). Sampai ada keputusan, role itu tidak memberi permission apa pun.
+**Q: Role `PENGGAJIAN` di seed lama tidak ada Permission-nya, gimana?**
+Benar — Role itu tidak memberi Permission apa pun. Tambahkan Permission ke Role tersebut lewat API manajemen role bila diperlukan.

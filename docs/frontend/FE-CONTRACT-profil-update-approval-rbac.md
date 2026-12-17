@@ -6,9 +6,9 @@
 |------|-------|
 | Branch | `rewrite/master-cqrs` |
 | Commit | `221f497e` (HEAD — self/admin 6 modul profil) — semua seri RBAC/profil ter-push |
-| Tanggal | 2026-08-12 |
-| ADR | [ADR-0037](../adr/0037-rbac-permission-per-role-didb-mariadb.md), [ADR-0038](../adr/0038-profil-endpoint-split-admin-vs-selfservice.md) |
-| Issue | `kepegawaian-9b6l` (RBAC — ✅ closed) · `kepegawaian-qp0m` (default roles — ✅ closed) · `kepegawaian-huis` (split profil — ✅ closed) · `kepegawaian-y5vt` (seed V31 — ✅ closed) · `kepegawaian-nilt` (`GET /account/me` — ✅ closed) · `kepegawaian-3blf` (ownership check self — ✅ closed) · `kepegawaian-jiv4` (ownership read self — ✅ closed) · `kepegawaian-t3s3` (antrian approval — ⏳ OPEN) |
+| Tanggal | 2026-12-17 |
+| ADR | [ADR-0063](../adr/0063-rbac-permission-only-guard.md) (permission-only) · [ADR-0037](../adr/0037-rbac-permission-per-role-didb-mariadb.md) · [ADR-0038](../adr/0038-profil-endpoint-split-admin-vs-selfservice.md) |
+| Issue | `kepegawaian-txto` (RBAC permission-only — ✅ closed) · `kepegawaian-9b6l` (RBAC — ✅ closed) · `kepegawaian-qp0m` (default roles — ✅ closed) · `kepegawaian-huis` (split profil — ✅ closed) · `kepegawaian-y5vt` (seed V31 — ✅ closed) · `kepegawaian-nilt` (`GET /account/me` — ✅ closed) · `kepegawaian-3blf` (ownership check self — ✅ closed) · `kepegawaian-jiv4` (ownership read self — ✅ closed) · `kepegawaian-t3s3` (antrian approval — ⏳ OPEN) |
 
 ---
 
@@ -19,12 +19,12 @@
 | RBAC infrastructure: permission granular per role | ✅ **LIVE** | Role management API baru + field `permissions` di respons role |
 | User provisioning: role default `[ADMIN, USER]` → `[USER]` | ✅ **LIVE** | User baru **tidak lagi** dapat role `ADMIN` |
 | Dev User: dapat semua permission | ✅ **LIVE** | Hanya untuk environment dev, tidak relevan di prod |
-| Enforcement permission di controller (`hasAuthority`) | 🕐 **SEBAGIAN** (dual-mode) | Modul **master** + **pegawai** + **admin-profil** sudah dual-mode; modul lain masih `hasRole('ADMIN')`. Dual-mode = izin lama tetap jalan → **tidak ada endpoint yang menyempit** |
+| Enforcement permission di controller (`hasAuthority`) | ✅ **LIVE** (permission-only, ADR-0063) | Endpoint pengelolaan hanya memakai `hasAuthority`; self-service memakai `isAuthenticated()` + ownership. Tidak ada lagi cabang `hasRole` — Role `ADMIN`/`SYSTEM` tidak otomatis lolos |
 | Endpoint split profil — biodata + 6 modul lain | ✅ **LIVE** (kepegawaian-huis) | **BREAKING**: `PATCH /profil/biodata/{id}` lama DIHAPUS — FE wajib routing per halaman (section 5) |
-| Seed permission matrix (V31) | ✅ **LIVE** (kepegawaian-y5vt) | `ADMIN`=20, `HRD`=15 — HRD kini bisa write/delete master + `PATCH /admin/profil/{id}` (section 2.4) |
+| Seed permission matrix (V45) | ✅ **LIVE** | Katalog final 20 Permission: `ADMIN`=20, `HRD`=15, `SYSTEM`=2, `USER`=0 (hanya login + self-service) — HRD bisa write/delete master + `PATCH /admin/profil/{id}` (section 2.4) |
 | `GET /account/me` | ✅ **LIVE** (kepegawaian-nilt) | Endpoint baru: roles + permissions user login untuk UI berbasis permission (section 1) |
 
-> ⚠️ **Poin kunci**: migrasi ke `hasAuthority` dilakukan bertahap per modul dengan pola **dual-mode** (`hasRole('ADMIN') or hasAuthority('...')`) — izin lama tidak pernah dicabut. Modul **master** (write/delete), **pegawai** (write/delete) dan **admin-profil** sudah dual-mode; modul lain menyusul. Untuk endpoint existing FE tidak perlu mengubah guard UI — satu-satunya **breaking change** adalah pemisahan endpoint self vs admin profil (section 5).
+> ⚠️ **Poin kunci**: sesuai ADR-0063, **Permission adalah satu-satunya guard**; Role hanya template kumpulan Permission dan tidak pernah dipakai di `@PreAuthorize`. Role `ADMIN`/`SYSTEM` tidak otomatis lolos — gating menu/tombol fe hanya dari `permissions` (`GET /account/me`). Lihat juga [Rekomendasi FE](./FE-RECOMMENDATION-rbac-permission-only.md).
 
 ---
 
@@ -39,13 +39,16 @@
 
 | Permission | Arti |
 |------------|------|
-| `MASTER:READ` / `MASTER:WRITE` / `MASTER:DELETE` | Master data (jabatan, organisasi, golongan, dst.) |
+| `MASTER:WRITE` / `MASTER:DELETE` | Master data (baca = login-only) |
 | `PEGAWAI:READ` / `PEGAWAI:WRITE` / `PEGAWAI:DELETE` | Data pegawai |
 | `KEPEGAWAIAN:READ` / `KEPEGAWAIAN:WRITE` / `KEPEGAWAIAN:DELETE` | SK, mutasi, kontrak, SP |
-| `PROFIL:READ` / `PROFIL:UPDATE` / `PROFIL:APPROVE` | Profil: baca / update sendiri / approve antrian |
-| `CUTI:READ` / `CUTI:CREATE` / `CUTI:APPROVE` | Cuti |
-| `PENGGAJIAN:READ` / `PENGGAJIAN:WRITE` / `PENGGAJIAN:PROCESS` | Penggajian |
+| `PROFIL:READ` / `PROFIL:APPROVE` | Profil: baca semua pegawai lewat `/admin/profil/...` / tulis langsung tanpa antrian |
+| `CUTI:READ` / `CUTI:APPROVE` / `CUTI:WRITE` | Cuti: baca semua / approve-reject / kelola jenis-kuota |
+| `PENGGAJIAN:READ` / `PENGGAJIAN:WRITE` / `PENGGAJIAN:DELETE` / `PENGGAJIAN:PROCESS` | Penggajian |
+| `LAPORAN:READ` | Laporan |
 | `SYSTEM:MANAGE_USER` / `SYSTEM:MANAGE_ROLE` | Manajemen user & role |
+
+> Nama lama yang dihapus: `MASTER:READ`, `PROFIL:UPDATE`, `CUTI:CREATE`, `PENGGAJIAN_SLIP_READ`.
 
 > **Sudah tersedia — `GET /account/me`** (envelope `SingleResult`):
 > ```json
@@ -67,7 +70,7 @@
 
 ## 2. RBAC — Endpoint Baru (✅ LIVE)
 
-Semua endpoint di bawah diproteksi **dual-mode** (ADR-0037): `@PreAuthorize("hasRole('SYSTEM') or hasAuthority('SYSTEM:MANAGE_USER'|'SYSTEM:MANAGE_ROLE')")` — akses untuk role `SYSTEM`, atau siapapun yang memegang permission `SYSTEM:MANAGE_*` (seed: `ADMIN` punya keduanya).
+Semua endpoint di bawah diproteksi **permission-only** (ADR-0063): `@PreAuthorize("hasAuthority('SYSTEM:MANAGE_USER')")` atau `@PreAuthorize("hasAuthority('SYSTEM:MANAGE_ROLE')")` — hanya pemegang Permission tersebut (seed: `ADMIN` punya keduanya, `SYSTEM` punya keduanya). Role tidak punya bypass otomatis.
 
 **Guard per area:**
 
@@ -93,7 +96,7 @@ Respons (envelope `ListResult`):
   "errors": [],
   "message": "Data found!",
   "data": [
-    { "name": "MASTER:READ" },
+    { "name": "CUTI:APPROVE" },
     { "name": "MASTER:WRITE" }
   ],
   "timestamp": "2026-08-12 14:30:00"
@@ -175,20 +178,20 @@ DELETE /api/system/roles/HRD
 | **409** | Role **`SYSTEM`** atau **`ADMIN`** — tidak boleh dihapus (bootstrap/proteksi) |
 | 403 | Bukan SYSTEM / tanpa `SYSTEM:MANAGE_ROLE` |
 
-> ⚠️ Konsekuensi hapus role: user yang masih memegang role di prefs Appwrite **tetap punya** `ROLE_xxx` (login & dual-mode `hasRole` tetap jalan) tapi **kehilangan permission** dari role itu. Tidak ada rename role — rename = buat baru + reassign + hapus lama.
+> ⚠️ Konsekuensi hapus role: user yang masih memegang role di prefs Appwrite **tetap bisa login** tetapi **kehilangan semua Permission** dari role itu; tidak ada bypass role. Tidak ada rename role — rename = buat baru + reassign + hapus lama.
 
 **`POST /system/roles`** — body berubah menjadi `{ "id": "ROLE_X", "description": "..." }` (tidak lagi menerima entity mentah / field `permissions`). Assign permission hanya lewat endpoint 2.2–2.3.
 
 **`GET /system/roles/{id}`** — diperbaiki: exact match, respons `SingleResult` (bukan list), `404` jika tidak ada.
 
-> **Seed matrix (V31 + V33 + V34 + V35, sudah live):** katalog **21 permission**. `ADMIN`=21 (semua), `HRD`=14 (operasional minus `SYSTEM:*`, `CUTI:CREATE`, `PENGGAJIAN:WRITE/PROCESS/DELETE`), `USER`=7 (`PEGAWAI:READ`, `PROFIL:READ/UPDATE`, `KEPEGAWAIAN:READ`, `CUTI:READ`, `PENGGAJIAN:READ`, `LAPORAN:READ`). Implikasi:
+> **Seed matrix (V45, permission-only ADR-0063):** katalog **20 permission**. `ADMIN`=20 (semua), `HRD`=15 (operasional), `SYSTEM`=2 (`SYSTEM:MANAGE_USER`, `SYSTEM:MANAGE_ROLE`), `USER`=0 (hanya login + self-service). Implikasi:
 > - HRD bisa akses **write/delete master** (`MASTER:WRITE/DELETE`), **write/delete pegawai** (`PEGAWAI:WRITE/DELETE`), **`PATCH /admin/profil/{id}`** (`PROFIL:APPROVE`), kelola **jenis/kuota cuti** (`CUTI:WRITE`), **laporan** (`LAPORAN:READ`).
-> - `USER` (pegawai biasa) bisa **baca modul bisnis** (READ yang dimiliki) dan **update profil sendiri** (`PROFIL:UPDATE`).
-> - ✅ **Pengajuan cuti (create/update/klaim/batal) = login-only + ownership check** — TANPA permission: semua pegawai bersesi aktif berhak mengusulkan cuti sendiri. Server me-resolve identitas dari principal (`CutiOwnershipService`, ADR-0038): non-ADMIN/HRD yang mencoba `pegawaiId` milik orang lain → **403**. `CUTI:CREATE` dihapus dari katalog (V35). Baca daftar/detail cuti milik sendiri (`GET /cuti/pengajuan/{pegawaiId}/pegawai`, `GET /cuti/pengajuan/{id}`) juga login-only + di-scope ke principal.
+> - `USER` (pegawai biasa) tidak punya Permission; hanya bisa self-service (profil sendiri, cuti sendiri, slip sendiri) lewat login + ownership check.
+> - ✅ **Pengajuan cuti (create/update/klaim/batal) = login-only + ownership check** — TANPA permission: semua pegawai bersesi aktif berhak mengusulkan cuti sendiri. Server me-resolve identitas dari principal (`CutiOwnershipService`, ADR-0038): non-pemegang `CUTI:APPROVE` yang mencoba `pegawaiId` milik orang lain → **403**. `CUTI:CREATE` dihapus dari katalog (V35). Baca daftar/detail cuti milik sendiri (`GET /cuti/pengajuan/{pegawaiId}/pegawai`, `GET /cuti/pengajuan/{id}`) juga login-only + di-scope ke principal.
 > - ✅ **Read master (jabatan, organisasi, golongan, jenis-*, dll) = login-only** — TANPA guard permission, cukup sesi aktif (pola `/account/me`). FE bisa pakai dropdown master dari sesi user mana pun. `MASTER:READ` dihapus dari katalog (V34).
 > - ✅ **Referensi lintas modul = login-only juga**: `GET /cuti/jenis*` (katalog jenis cuti), `GET /penggajian/tunjangan` (daftar enum jenis tunjangan, tanpa nominal), `GET /cuti/pengajuan/{tgl}/{tgl}/total-hari-kerja` (kalkulator hari kerja) — cukup sesi aktif, tanpa permission.
-> - ⚠️ **Read-path modul bisnis** (`PEGAWAI:READ`, `PROFIL:READ`, `KEPEGAWAIAN:READ`, `CUTI:READ`, `PENGGAJIAN:READ`, `LAPORAN:READ`) di-guard dual-mode (`hasRole('ADMIN') or hasAuthority('X:READ')`).
-> - ⚠️ **Antrian approval profil** (`GET /profil/profil-update*`) di-guard `PROFIL:APPROVE` — **menyempit** (sebelumnya terbuka semua user login; perbaikan keamanan kepegawaian-t3s3).
+> - ⚠️ **Read-path modul bisnis** (`PEGAWAI:READ`, `PROFIL:READ`, `KEPEGAWAIAN:READ`, `CUTI:READ`, `PENGGAJIAN:READ`, `LAPORAN:READ`) di-guard **permission-only** (`hasAuthority('X:READ')`), tanpa cabang role.
+> - ⚠️ **Antrian approval profil** (`GET /profil/profil-update*`) di-guard `hasAuthority('PROFIL:APPROVE')` — **menyempit** (sebelumnya terbuka semua user login; perbaikan keamanan kepegawaian-t3s3).
 > - Matrix bisa diubah runtime via API assign/revoke (section 2.2–2.3).
 
 ---
@@ -212,7 +215,7 @@ DELETE /api/system/roles/HRD
 
 ### Dev User (hanya profile `development`)
 
-Saat request **tanpa** Bearer token di environment dev: principal `DEV` mendapat role dari config `security.dev.roles` (default `ADMIN,SYSTEM`) **+ SEMUA 20 permission** (hardcoded, tanpa query DB). Saat request **dengan** Bearer token: validasi JWT normal berlaku (401 jika token invalid — fallback DEV tidak berlaku).
+Saat request **tanpa** Bearer token di environment dev: principal `DEV` tidak diberi role; Permission-nya diambil dari enum `AppPermission`. Default: **SEMUA 20 Permission**. Override lewat `security.dev.permissions` (`SECURITY_DEV_PERMISSIONS`): daftar `ENTITY:ACTION` dipisah koma, atau `none` untuk tanpa Permission (uji 403). Saat request **dengan** Bearer token: validasi JWT normal berlaku (401 jika token invalid — fallback DEV tidak berlaku).
 
 ---
 
@@ -224,11 +227,11 @@ Mekanisme approval profil **tidak berubah** oleh pekerjaan RBAC. Kontrak berikut
 
 | Method & Path | Fungsi | Guard saat ini |
 |---------------|--------|----------------|
-| `GET /profil/profil-update` | List antrian perubahan profil (paging) | `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` |
-| `GET /profil/profil-update/{id}` | Detail: data sebelum & sesudah revisi | `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` |
-| `PUT /profil/profil-update/{id}` | Approve / reject antrian | `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` |
+| `GET /profil/profil-update` | List antrian perubahan profil (paging) | `hasAuthority('PROFIL:APPROVE')` |
+| `GET /profil/profil-update/{id}` | Detail: data sebelum & sesudah revisi | `hasAuthority('PROFIL:APPROVE')` |
+| `PUT /profil/profil-update/{id}` | Approve / reject antrian | `hasAuthority('PROFIL:APPROVE')` |
 
-> ✅ **Sudah aktif (kepegawaian-t3s3)**: semua endpoint antrian approval profil kini di-guard `PROFIL:APPROVE` — hanya HRD/ADMIN yang bisa akses. Pegawai biasa (role `USER`) tidak bisa melihat/mengubah antrian approval. FE harus menyembunyikan menu antrian approval bagi user tanpa permission `PROFIL:APPROVE`.
+> ✅ **Sudah aktif (kepegawaian-t3s3)**: semua endpoint antrian approval profil kini di-guard `hasAuthority('PROFIL:APPROVE')` — hanya pemegang Permission itu (seed `ADMIN` dan `HRD`) yang bisa akses. User tanpa Permission tidak bisa melihat/mengubah antrian approval. FE harus menyembunyikan menu antrian approval bagi user tanpa Permission `PROFIL:APPROVE`.
 
 ### 4.2 Query params `GET /profil/profil-update`
 
@@ -333,7 +336,7 @@ Nilai enum yang mungkin:
 
 | Endpoint | Perilaku | Diproteksi |
 |----------|----------|------------|
-| `PATCH /admin/profil/{id}` | Edit profil siapa pun oleh HRD/ADMIN — **tidak pernah** trigger approval queue (langsung stable, `changedStatus=false`) | `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` |
+| `PATCH /admin/profil/{id}` | Edit profil siapa pun oleh pemegang `PROFIL:APPROVE` — **tidak pernah** trigger approval queue (langsung stable, `changedStatus=false`) | `hasAuthority('PROFIL:APPROVE')` |
 | `PATCH /profil` | Edit profil **diri sendiri** oleh pegawai — **selalu** masuk approval queue (`changedStatus=true`); NIK diambil dari token, **tidak ada** id di path/body | Login (self) |
 
 **Body kedua endpoint** (sama dengan yang lama) — `BiodataPatchRequest`:
@@ -357,7 +360,7 @@ Semua field opsional (PATCH parsial); yang tidak dikirim tidak berubah. Nilai en
 2. Halaman self-service pegawai → panggil `PATCH /profil` (tanpa id — NIK dari token).
 3. Jangan pakai mekanisme `X-Acting-As` header / flag `asAdmin` di body — sengaja **tidak** didukung (bisa di-bypass).
 4. Pegawai biasa yang memanggil `/admin/profil/{id}` → **403** (tidak punya `PROFIL:APPROVE`).
-5. `ADMIN` dan `HRD` (sejak seed V31, HRD punya `PROFIL:APPROVE`) bisa akses `/admin/profil/{id}`.
+5. Pemegang Permission `PROFIL:APPROVE` (seed V45: `ADMIN` dan `HRD`) bisa akses `/admin/profil/{id}`; Role tanpa Permission itu tidak bisa.
 6. Principal `DEV` (dev tanpa token) tidak bisa pakai `PATCH /profil` (tidak punya akun riil) — gunakan `/admin/profil/{id}` atau Bearer token asli untuk menguji alur approval.
 
 ### 5.1 Modul profil lainnya (pendidikan, keluarga, keahlian, pelatihan, kartu-identitas, pengalaman-kerja, lampiran)
@@ -367,18 +370,20 @@ Semua field opsional (PATCH parsial); yang tidak dikirim tidak berubah. Nilai en
 | Konteks | Endpoint (pola per entity) | Perilaku |
 |---------|---------------------------|----------|
 | **Self** | `POST /profil/{entity}` · `PUT /profil/{entity}/{id}` · `DELETE /profil/{entity}/{id}` (+ `/lampiran` add/delete) — endpoint existing | **Selalu** `changedStatus=true` → approval queue. Request tetap membawa `biodataId`/`nik` di body. |
-| **Admin** | `POST /admin/profil/{entity}` · `PUT /admin/profil/{entity}/{id}` · `DELETE /admin/profil/{entity}/{id}` (+ `/lampiran` add/delete) — **baru** | **Selalu** `changedStatus=false` (langsung stable). Guard: `hasRole('ADMIN') or hasAuthority('PROFIL:APPROVE')` → 403 tanpa itu. |
+| **Admin** | `GET /admin/profil/{entity}` · `GET /admin/profil/{entity}/{id}` (+ lampiran/file) · `POST/PUT/DELETE /admin/profil/{entity}` (+ `/lampiran` add/delete) | Baca: guard `hasAuthority('PROFIL:READ')`; tulis: `hasAuthority('PROFIL:APPROVE')`, **selalu** `changedStatus=false` (langsung stable). |
 
 Path entity: `pendidikan`, `keluarga`, `keahlian`, `pelatihan`, `kartu-identitas`, `pengalaman-kerja`. Request body sama persis dengan endpoint self.
 
 > ✅ **Ownership check (kepegawaian-3blf, sudah LIVE)**: endpoint self kini memverifikasi bahwa `biodataId`/`nik` di body **milik principal** — user login **tidak bisa** lagi create/update/delete data profil milik orang lain lewat jalur self (termasuk lampiran: ownership di-resolve dari `ref`+`refId`). Bila target bukan miliknya → **404** (sengaja sama seperti data tidak ada, hindari info leak). Endpoint admin (`/admin/profil/...`) tidak dibatasi. Perilaku normal self-service tidak berubah.
 >
-> ✅ **Ownership read (kepegawaian-jiv4, sudah LIVE)**: jalur **read** self kini dibatasi — user tanpa `PROFIL:READ`/`ROLE_ADMIN` hanya bisa baca data profil **miliknya sendiri**:
+> ✅ **Ownership read (ADR-0063, sudah LIVE)**: endpoint `/profil/...` adalah **self-service**: login-only + ownership check. User tanpa `PROFIL:READ` hanya bisa baca data profil **miliknya sendiri**:
 > - `GET /profil/{entity}?biodataId=...` — biodataId yang dikirim **di-force ke NIK sendiri** (bukan 404), data orang lain tidak pernah muncul.
 > - `GET /profil/{entity}/{id}` · `GET /profil/{entity}/lampiran/...` · `GET /profil/lampiran/file/...` · biodata detail/dashboard/foto — target bukan milik sendiri → **404**.
-> - **HRD/ADMIN bebas baca semua** (dual-mode `PROFIL:READ`, sudah ter-seed V31). FE tidak perlu pindah endpoint — pembeda konteks otomatis di server.
+> - Baca data semua pegawai pindah ke **`/admin/profil/...`** dan wajib Permission `PROFIL:READ` (tanpa cabang role). FE halaman admin/HRD wajib memakai URL `/admin/profil/...`.
 >
-> ⚠️ **Batas yang diketahui (`kepegawaian-t3s3`, OPEN)**: `GET /profil/profil-update` (antrian approval) masih terbuka untuk semua user login — akan di-split approver (`PROFIL:APPROVE`) vs self (antrian sendiri).
+> ✅ **Slip gaji (ADR-0063, sudah LIVE)**: unduh slip milik sendiri tetap `GET /penggajian/batch/master/{id}/slip-gaji` (login + ownership check); unduh slip semua pegawai memakai endpoint baru `GET /penggajian/batch/master/admin/{id}/slip-gaji` dengan guard `hasAuthority('PENGGAJIAN:READ')`.
+>
+> ⚠️ **Batas yang diketahui (`kepegawaian-t3s3`, OPEN)**: `GET /profil/profil-update` (antrian approval) hanya untuk pemegang `PROFIL:APPROVE`; antrian milik sendiri belum disediakan terpisah.
 
 ---
 
@@ -429,7 +434,8 @@ Semua endpoint memakai envelope berikut (kecuali error handler khusus):
 - [x] **Routing split profil** (`/admin/profil/{id}` vs `/profil`) — **sudah LIVE**; `PATCH /profil/biodata/{id}` lama sudah dihapus (section 5).
 - [x] **Routing admin vs self untuk 6 modul profil lain** — admin pindah ke `/admin/profil/{entity}/...`, self tetap di `/profil/{entity}/...` (selalu approval) (section 5.1).
 - [x] **UI berbasis permission**: pakai `GET /account/me` (roles + permissions user login) — sudah live, lihat catatan di section 1.
-- [x] **Seed matrix (V31)**: `ADMIN`=20 / `HRD`=15 sudah live — HRD punya write/delete master + pegawai + admin-profil (section 2.4).
+- [x] **Seed matrix (V45)**: katalog final 20 Permission — `ADMIN`=20 / `HRD`=15 / `SYSTEM`=2 / `USER`=0 (hanya login + self-service) — HRD punya write/delete master + pegawai + admin-profil (section 2.4).
 - [x] **Ownership self-endpoint**: endpoint self verifikasi kepemilikan `biodataId`/`nik` — **sudah LIVE** (kepegawaian-3blf); target bukan milik principal → 404 (section 5.1).
-- [x] **Ownership read self**: jalur read profil dibatasi ke data sendiri (force NIK di list, 404 di detail/file) — **sudah LIVE** (kepegawaian-jiv4); HRD/ADMIN bebas via `PROFIL:READ` (section 5.1).
+- [x] **Ownership read self**: jalur read `/profil/...` dibatasi ke data sendiri (force NIK di list, 404 di detail/file); baca semua lewat `/admin/profil/...` dengan `PROFIL:READ` (section 5.1).
+- [ ] **Gating menu dari `permissions` saja** (tanpa cek role), termasuk URL baca profil `/admin/profil/...` dan slip `/penggajian/batch/master/admin/{id}/slip-gaji`.
 - [x] **Terdaftar di OpenAPI**: `GET /account/me` masuk group swagger `auth` (`/v3/api-docs/auth` — paths `/auth/**`, `/account/**`); semua `/admin/profil/**` masuk group `profil` (`/v3/api-docs/profil` — paths `/profil/**`, `/admin/profil/**`) — FE bisa regenerate tipe dari kedua group tersebut.

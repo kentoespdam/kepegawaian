@@ -111,8 +111,8 @@ class LaporanDaftarPensiunControllerTest {
     for (var method : methods) {
       PreAuthorize auth = method.getAnnotation(PreAuthorize.class);
       assertNotNull(auth, "Missing @PreAuthorize on " + method.getName());
-      assertTrue(auth.value().contains("hasRole('ADMIN')"));
-      assertTrue(auth.value().contains(AppPermission.Authority.LAPORAN_READ));
+      assertEquals("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')", auth.value());
+      assertFalse(auth.value().contains("hasRole"));
     }
   }
 }

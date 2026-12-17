@@ -21,7 +21,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ApdController {
     private final ApdCommandService command;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @PostMapping("/master/profesi/{profesiId}/apd")
     @Operation(summary = "Tambah APD baru")
     public ResponseEntity<SavedResult<Long>> save(@PathVariable Long profesiId,
@@ -29,7 +29,7 @@ public class ApdController {
         return CustomResult.save(command.create(profesiId, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @PutMapping("/master/profesi/{profesiId}/apd/{id}")
     @Operation(summary = "Perbarui APD")
     public ResponseEntity<SavedResult<Long>> update(@PathVariable Long profesiId,
@@ -38,7 +38,7 @@ public class ApdController {
         return CustomResult.save(command.update(id, profesiId, request));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
     @DeleteMapping("/master/profesi/{profesiId}/apd/{id}")
     @Operation(summary = "Hapus APD")
     public ResponseEntity<DeletedResult> delete(@PathVariable Long profesiId,

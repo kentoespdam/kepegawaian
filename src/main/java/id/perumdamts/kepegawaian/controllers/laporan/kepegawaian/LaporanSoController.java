@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LaporanSoController {
     private final SoService service;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "') or hasAuthority('" + AppPermission.Authority.PEGAWAI_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "') or hasAuthority('" + AppPermission.Authority.PEGAWAI_READ + "')")
     @Operation(summary = "lap so")
     @GetMapping
     public ResponseEntity<ListResult<SoResponse>> lapSo(

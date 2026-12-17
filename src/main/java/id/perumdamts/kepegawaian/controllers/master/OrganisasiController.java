@@ -48,7 +48,7 @@ public class OrganisasiController {
         return CustomResult.list(query.findByParentId(id));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @Operation(summary = "Simpan data baru")
     @PostMapping
     public ResponseEntity<SavedResult<Long>> save(@Valid @RequestBody OrganisasiPostRequest request) {
@@ -56,7 +56,7 @@ public class OrganisasiController {
         return CustomResult.save(SavedStatus.build(ESaveStatus.SUCCESS, entity.getId()));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_WRITE + "')")
     @Operation(summary = "Perbarui data")
     @PutMapping("/{id}")
     public ResponseEntity<SavedResult<Long>> update(@PathVariable Long id, @Valid @RequestBody OrganisasiPutRequest request) {
@@ -64,7 +64,7 @@ public class OrganisasiController {
         return CustomResult.save(SavedStatus.build(ESaveStatus.SUCCESS, entity.getId()));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.MASTER_DELETE + "')")
     @Operation(summary = "Hapus data berdasarkan ID")
     @DeleteMapping("/{id}")
     public ResponseEntity<DeletedResult> deleteById(@PathVariable Long id) {

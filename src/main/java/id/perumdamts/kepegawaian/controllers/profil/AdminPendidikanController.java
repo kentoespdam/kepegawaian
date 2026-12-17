@@ -3,11 +3,15 @@ package id.perumdamts.kepegawaian.controllers.profil;
 
 import id.perumdamts.kepegawaian.enums.AppPermission;
 import id.perumdamts.kepegawaian.dto.commons.*;
+import id.perumdamts.kepegawaian.dto.profil.lampiranProfil.LampiranProfilQuery;
 import id.perumdamts.kepegawaian.dto.profil.pendidikan.*;
 import id.perumdamts.kepegawaian.services.profil.pendidikan.PendidikanCommandService;
 import id.perumdamts.kepegawaian.services.profil.pendidikan.PendidikanLampiranCommandService;
+import id.perumdamts.kepegawaian.services.profil.pendidikan.PendidikanQueryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,17 +20,53 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * Admin context (ADR-0038): HRD/ADMIN mengelola data pendidikan — selalu stable
+ * Admin context (ADR-0038, ADR-0063): pemegang PROFIL:APPROVE mengelola data pendidikan — selalu stable
  * (changedStatus=false, tidak masuk approval queue).
  */
 @Tag(name = "Admin — Admin Pendidikan")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin/profil/pendidikan")
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
+@PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_APPROVE + "')")
 public class AdminPendidikanController {
     private final PendidikanCommandService command;
     private final PendidikanLampiranCommandService lampiranCommand;
+    private final PendidikanQueryService query;
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "List data dengan paginasi")
+    @GetMapping
+    public ResponseEntity<PageResult<Page<PendidikanQuery>>> index(@Valid @ParameterObject PendidikanIndexQuery request) {
+        return CustomResult.page(query.pageQuery(request));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Detail data berdasarkan ID")
+    @GetMapping("/{id}")
+    public ResponseEntity<SingleResult<PendidikanQuery>> findById(@PathVariable Long id) {
+        return CustomResult.any(query.getById(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil lampiran")
+    @GetMapping("/lampiran/{id}/list")
+    public ResponseEntity<ListResult<LampiranProfilQuery>> getLampiran(@PathVariable Long id) {
+        return CustomResult.list(query.getLampiran(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil lampiran by id")
+    @GetMapping("/lampiran/{id}/detail")
+    public ResponseEntity<SingleResult<LampiranProfilQuery>> getLampiranById(@PathVariable Long id) {
+        return CustomResult.any(query.getLampiranById(id));
+    }
+
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.PROFIL_READ + "')")
+    @Operation(summary = "Ambil file lampiran by id")
+    @GetMapping("/lampiran/{id}/file")
+    public ResponseEntity<?> getFileLampiranById(@PathVariable Long id) {
+        return query.getFileLampiranById(id);
+    }
 
     @Operation(summary = "Buat data baru")
     @PostMapping

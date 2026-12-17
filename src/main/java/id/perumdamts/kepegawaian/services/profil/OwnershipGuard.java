@@ -3,6 +3,7 @@ package id.perumdamts.kepegawaian.services.profil;
 import id.perumdamts.kepegawaian.dto.appwrite.AppwriteUser;
 import id.perumdamts.kepegawaian.entities.commons.EJenisLampiranProfil;
 import id.perumdamts.kepegawaian.entities.pegawai.Pegawai;
+import id.perumdamts.kepegawaian.enums.AppPermission;
 import id.perumdamts.kepegawaian.exceptions.NotFoundException;
 import id.perumdamts.kepegawaian.repositories.pegawai.jpa.PegawaiRepository;
 import id.perumdamts.kepegawaian.repositories.profil.jpa.KartuIdentitasRepository;
@@ -98,10 +99,9 @@ public class OwnershipGuard {
     }
 
     /**
-     * NIK principal saat ini bila konteks READ adalah SELF; {@code null} bila konteks
-     * admin (punya {@code PROFIL:READ} atau {@code ROLE_ADMIN}) — bebas baca semua.
-     * Jalur read memakai endpoint yang sama untuk admin & self (beda dengan write yang
-     * sudah di-split), jadi pembedanya principal, bukan endpoint.
+     * NIK principal saat ini bila konteks READ adalah SELF; {@code null} bila pemegang
+     * Permission {@code PROFIL:READ} — bebas baca semua. Endpoint self dan admin memakai
+     * query service yang sama, jadi pembedanya Permission, bukan endpoint.
      */
     public String readScopeNik() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -111,7 +111,7 @@ public class OwnershipGuard {
         // authorities = ROLE_* (dari prefs) + permission ENTITY:ACTION (inject JwtAuthFilter/
         // DevAuthFilter per request). Baca dari auth, bukan user.getAuthorities() yang cuma ROLE_.
         boolean adminScope = auth.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "PROFIL:READ".equals(a.getAuthority()));
+                .anyMatch(a -> AppPermission.Authority.PROFIL_READ.equals(a.getAuthority()));
         return adminScope ? null : selfNik();
     }
 

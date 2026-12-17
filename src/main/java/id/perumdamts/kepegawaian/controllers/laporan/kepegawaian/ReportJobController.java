@@ -26,14 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReportJobController {
     private final ReportJobService reportJobService;
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
     @Operation(summary = "Get report job status")
     @GetMapping("/{jobId}")
     public ResponseEntity<SingleResult<ReportJobResponse>> getJobStatus(@PathVariable String jobId) {
         return CustomResult.any(reportJobService.getJobStatus(jobId));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
+    @PreAuthorize("hasAuthority('" + AppPermission.Authority.LAPORAN_READ + "')")
     @Operation(summary = "Download completed report file")
     @GetMapping("/{jobId}/download")
     public ResponseEntity<Resource> downloadJobFile(@PathVariable String jobId) {

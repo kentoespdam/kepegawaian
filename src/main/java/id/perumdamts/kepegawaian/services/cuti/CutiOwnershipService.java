@@ -2,10 +2,12 @@ package id.perumdamts.kepegawaian.services.cuti;
 
 import id.perumdamts.kepegawaian.dto.appwrite.AppwriteUser;
 import id.perumdamts.kepegawaian.entities.pegawai.Pegawai;
+import id.perumdamts.kepegawaian.enums.AppPermission;
 import id.perumdamts.kepegawaian.exceptions.ForbiddenException;
 import id.perumdamts.kepegawaian.exceptions.NotFoundException;
 import id.perumdamts.kepegawaian.repositories.pegawai.jpa.PegawaiRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,7 @@ import java.util.stream.Collectors;
  * Ownership untuk self-service cuti (ADR-0038 pattern: identitas di-resolve server dari
  * principal, bukan dari body request — mencegah impersonasi pegawai lain).
  *
- * - ADMIN/HRD (ROLE_ADMIN / ROLE_HRD): boleh bertindak atas nama pegawai lain (kelola).
+ * - Pemegang Permission CUTI:APPROVE: boleh bertindak atas nama pegawai lain (kelola).
  * - DEV (profile development): bypass — tidak punya pegawai riil.
  * - Selain itu: wajib atas nama sendiri; mencoba pegawai lain → 403 Forbidden.
  */
@@ -43,7 +45,7 @@ public class CutiOwnershipService {
                 .orElseThrow(() -> new NotFoundException("Unknown Pegawai"));
     }
 
-    /** Wajib: cuti/klaim milik pegawai principal sendiri, kecuali ADMIN/HRD/DEV. */
+    /** Wajib: cuti/klaim milik pegawai principal sendiri, kecuali pemegang CUTI:APPROVE atau DEV. */
     public void assertOwns(Long pemilikPegawaiId) {
         if (!isPrivileged() && !currentPegawaiId().equals(pemilikPegawaiId)) {
             throw new ForbiddenException("Data milik pegawai lain");
@@ -55,12 +57,17 @@ public class CutiOwnershipService {
         if (user == null) {
             return false;
         }
-        Set<String> authorities = user.getAuthorities().stream()
+        if ("DEV".equals(user.get$id())) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        Set<String> authorities = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
-        return authorities.contains("ROLE_ADMIN")
-                || authorities.contains("ROLE_HRD")
-                || "DEV".equals(user.get$id());
+        return authorities.contains(AppPermission.Authority.CUTI_APPROVE);
     }
 
     public Long currentPegawaiId() {
