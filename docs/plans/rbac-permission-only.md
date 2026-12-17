@@ -177,14 +177,14 @@ ORDER BY role_id;
 
 ### Step 9 — Verifikasi
 
-> Status: Step 1–8 selesai dan terverifikasi lewat test. Step 9 lulus kecuali smoke dev dengan Bearer yang belum dijalankan (butuh user/token Appwrite asli); item tersebut tetap tidak dicentang.
+> Status: Step 1–8 selesai dan terverifikasi lewat test. Smoke dev dengan Bearer user Appwrite asli sudah dijalankan pada 2026-12-17; smoke menemukan respons 403 yang semula menjadi 500 dan sudah diperbaiki lewat handler `AccessDeniedException` + test regresi.
 - [x] `./gradlew compileJava` — nol error.
 - [x] `./gradlew test --tests "*ArchUnitTest" --tests "*RbacGuardTest"` — lulus.
 - [x] Test fokus: inflation permission, DEV override, ownership cuti/profil, slip gaji, guard controller yang diubah.
 - [x] `gitnexus detect_changes` — hanya symbol yang diharapkan (hasil akhir: 90 file, risk level low).
-- [ ] Smoke dev: tanpa Bearer → DEV semua Permission; `SECURITY_DEV_PERMISSIONS=PEGAWAI:READ` → 403 di endpoint lain; Bearer user `USER` → hanya self-service; bearer HRD → `/admin/profil/...` 200.
+- [x] Smoke dev: tanpa Bearer → DEV semua Permission (20 Permission, role kosong); `SECURITY_DEV_PERMISSIONS=PEGAWAI:READ` → `/pegawai` 200 dan `/admin/profil/biodata`, `/cuti/pengajuan`, laporan 403; Bearer user `USER` → `/account/me` role `USER` tanpa Permission, `/profil/biodata` hanya NIK sendiri 200, endpoint lain 403/404; Bearer HRD → `/admin/profil/...` 200; Bearer invalid → 401.
 
-> Catatan: smoke dev dengan Bearer butuh user/token Appwrite asli dan belum dijalankan. Perilaku filter DEV diuji unit di `DevAuthFilterTest`; guard endpoint diuji `RbacGuardTest` dan test controller terkait.
+> Catatan: smoke dev dijalankan dengan user Appwrite asli. Perilaku filter DEV diuji unit di `DevAuthFilterTest`; guard endpoint diuji `RbacGuardTest` dan test controller terkait; respons 403 dari `@PreAuthorize` diuji `GlobalExceptionHandlerTest`.
 
 ---
 

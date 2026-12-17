@@ -41,13 +41,13 @@ Referensi kebenaran desain: [ADR-0063](adr/0063-rbac-permission-only-guard.md), 
 
 ---
 
-> **Status implementasi (2026-12-17)**: seluruh 9 child `.1`–`.9` sudah diimplementasikan dan berstatus CLOSED di beads. Item checklist yang benar-benar terverifikasi dicentang; item proses historis yang tidak tercatat (impact analysis per issue, detect_changes per issue, preflight) dan smoke dev dengan Bearer (butuh token Appwrite asli) tidak dicentang. Cakupan akhir diverifikasi dengan `detect_changes`: 90 file, risk level low. Perubahan belum di-commit/di-push.
+> **Status implementasi (2026-12-17)**: seluruh 9 child `.1`–`.9` sudah diimplementasikan dan berstatus CLOSED di beads. Item checklist yang benar-benar terverifikasi dicentang; item proses historis yang tidak tercatat (impact analysis per issue, detect_changes per issue, preflight) tetap tidak dicentang. Smoke dev dengan Bearer sudah diverifikasi pada 2026-12-17 memakai user Appwrite asli; smoke ini menemukan respons 403 yang semula menjadi 500 dan sudah diperbaiki lewat handler `AccessDeniedException` + test regresi. Cakupan akhir diverifikasi dengan `detect_changes`: 90 file, risk level low. Perubahan RBAC sudah di-commit dan di-push ke `origin/rewrite/master-cqrs` (`13e1b52d`, `2ca43b4b`); perbaikan smoke menyusul pada commit lanjutan.
 
 ---
 
 ## B. Pre-flight checklist (sekali sebelum mulai)
 
-> Checklist ini adalah gerbang sebelum implementasi. Tidak dicentang ulang pada sesi verifikasi akhir: mis. branch kerja sekarang tidak bersih karena perubahan belum di-commit, dan `bd prime` tidak dijalankan ulang pada sesi ini. Yang relevan untuk status rilis ada di section C dan D.
+> Checklist ini adalah gerbang sebelum implementasi. Tidak dicentang ulang pada sesi verifikasi akhir: mis. branch kerja saat itu tidak bersih karena perubahan belum di-commit, dan `bd prime` tidak dijalankan ulang pada sesi ini. Yang relevan untuk status rilis ada di section C dan D.
 
 - [ ] `bd prime` jalan tanpa error
 - [ ] Branch kerja bersih (`git status`), tidak ada perubahan tak terkait
@@ -214,7 +214,7 @@ Referensi: ADR-0063, rencana Step 8–9.
   - [x] Test penjaga ArchUnit + JUnit V45 hijau.
   - [x] Test fokus: inflation permission, DEV override, ownership cuti/profil, slip gaji, controller guard terdampak.
   - [x] `gitnexus detect_changes` hanya menyentuh scope yang diharapkan (hasil akhir: 90 file, risk level low).
-  - [ ] Smoke dev: DEV default semua Permission; `SECURITY_DEV_PERMISSIONS` terbatas → 403 di luar daftar; Bearer user `USER` hanya self-service; Bearer HRD bisa `/admin/profil/...`.
+  - [x] Smoke dev: DEV default semua Permission; `SECURITY_DEV_PERMISSIONS` terbatas → 403 di luar daftar; Bearer user `USER` hanya self-service; Bearer HRD bisa `/admin/profil/...` (2026-12-17, user Appwrite asli; 403 terverifikasi setelah perbaikan handler `AccessDeniedException`).
   - [x] Cek matriks V45 di DB scratch: ADMIN 20, HRD 15, SYSTEM 2, USER 0, tanpa duplikat.
 - [x] Close issue: `bd close kepegawaian-txto.9`
 
@@ -227,7 +227,7 @@ Referensi: ADR-0063, rencana Step 8–9.
 - [x] `./gradlew test --tests "*ArchUnitTest"` (dan test penjaga lain) hijau
 - [x] Test fokus RBAC, ownership, slip, DEV hijau
 - [x] Migrasi V45 terbukti idempoten di MariaDB scratch
-- [ ] Smoke dev sesuai matriks skenario lulus
+- [x] Smoke dev sesuai matriks skenario lulus (2026-12-17; lihat detail di C.9)
 - [x] Semua dokumen FE/internal diperbarui dan konsisten dengan ADR-0063
 - [x] `gitnexus detect_changes` sesuai scope akhir (90 file, risk level low)
 - [x] Close epic: `bd close kepegawaian-txto`
