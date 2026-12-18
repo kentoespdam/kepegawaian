@@ -115,6 +115,8 @@ Akses = **memegang Permission** yang disebut guard (mis. `CUTI:READ`, `PROFIL:AP
 | Slip gaji milik sendiri | `GET /penggajian/batch/master/{id}/slip-gaji` — login + ownership |
 | Riwayat penggajian sendiri | `GET /penggajian/batch/master/self` — login-only |
 | Referensi lintas modul | `GET /cuti/jenis*`, `GET /penggajian/tunjangan`, `GET /cuti/pengajuan/{tgl}/{tgl}/total-hari-kerja` |
+| Data pegawai milik sendiri | `GET /pegawai/me`, `GET /pegawai/me/session`, `GET /pegawai/me/ringkasan` — login + identitas principal (`404` bila bukan pegawai/`DEV`) |
+| Riwayat kepegawaian milik sendiri | `GET /kepegawaian/riwayat/{mutasi,sk,kontrak,sp}/self`, `.../self/{id}`, `/sp/self/{id}/file`, `GET /kepegawaian/lampiran/self/list/{ref}/{refId}`, `/lampiran/self/file/{id}` — login + ownership (`404`) |
 
 **Implikasi FE**:
 - Dropdown data referensi boleh ditampilkan untuk **semua user yang login** — jangan gate dengan Permission.
@@ -129,6 +131,7 @@ Baca/tulis data sendiri tetap bisa diakses semua user login, tetapi server memba
 - Baca profil sendiri via `/profil/...`; target milik orang lain → 404 (disamarkan).
 - Tulis profil sendiri via `/profil/...`; target milik orang lain → 403, dan perubahan selalu masuk antrian approval.
 - Baca cuti sendiri dan unduh slip sendiri; target milik orang lain → 403/404 sesuai jalur.
+- Baca data pegawai & riwayat sendiri lewat endpoint self tanpa `{id}` (`/pegawai/me*`, `/kepegawaian/riwayat/*/self*`); `404` di `/pegawai/me` berarti akun tidak terhubung ke data pegawai.
 
 ---
 
@@ -222,6 +225,8 @@ GET /api/account/me
 - [ ] Halaman unduh slip admin/HRD pakai `/penggajian/batch/master/admin/{id}/slip-gaji`; slip sendiri tetap `/{id}/slip-gaji`.
 - [ ] Pastikan dropdown data referensi **tidak** di-gate Permission — cukup login.
 - [ ] Form pengajuan cuti dan halaman self tampil untuk semua pegawai login; siapkan handling **403** (bukan miliknya) dan **404** (ownership read).
+- [ ] Ganti pemanggilan data pegawai sendiri dari `/pegawai/{id}*` ke `/pegawai/me*`; riwayat sendiri ke `/kepegawaian/riwayat/{jenis}/self*` dan lampiran SK ke `/kepegawaian/lampiran/self/*`.
+- [ ] Hapus fallback sementara `resolveSelfFallback` setelah endpoint self live; tampilkan "Akun ini tidak terhubung ke data pegawai" saat `/pegawai/me` membalas `404`.
 - [ ] Hapus penggunaan nama lama `PROFIL:UPDATE`, `CUTI:CREATE`, `MASTER:READ`, `PENGGAJIAN_SLIP_READ`.
 - [ ] Jangan kirim field/header `role` atau `permission` dari FE ke backend — server yang memutuskan.
 

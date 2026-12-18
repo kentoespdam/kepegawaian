@@ -6,7 +6,7 @@ Bagian dari [CONTEXT-MAP.md](../../CONTEXT-MAP.md). Baca file ini saat memahami 
 
 - Sebuah **Profesi** menunjuk tepat satu **Organisasi**, satu **Jabatan**, satu **Grade**.
 - **Lingkungan** menentukan rantai keamanan: **production** memvalidasi **Appwrite JWT**; **development** memakai **Dev User** tanpa validasi.
-- Sebuah **Appwrite User** / **Dev User** membawa satu atau lebih **Role**; **Role** menentukan akses endpoint.
+- Sebuah **Appwrite User** / **Dev User** membawa satu atau lebih **Role**; Role hanya shortcut pengelompokan **Permission**, dan Permission adalah satu-satunya guard endpoint (ADR-0063).
 - **Level** sebuah **Profesi** **diturunkan dari Jabatan-nya** (`profesi.level = jabatan.level`) — tidak diinput terpisah.
 - Keunikan **Profesi** ditentukan oleh kombinasi `nama` + **Jabatan** + **Grade**.
 - Membuat **Profesi** dengan kombinasi yang dulu pernah dihapus akan **menghidupkan kembali** record lama itu.

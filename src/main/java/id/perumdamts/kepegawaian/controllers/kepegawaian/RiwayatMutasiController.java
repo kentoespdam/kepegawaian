@@ -7,6 +7,7 @@ import id.perumdamts.kepegawaian.dto.kepegawaian.mutasi.*;
 import id.perumdamts.kepegawaian.entities.commons.EJenisMutasi;
 import id.perumdamts.kepegawaian.services.kepegawaian.mutasi.RiwayatMutasiCommandService;
 import id.perumdamts.kepegawaian.services.kepegawaian.mutasi.RiwayatMutasiQueryService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import jakarta.validation.*;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -26,6 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RiwayatMutasiController {
     private final RiwayatMutasiCommandService commandService;
     private final RiwayatMutasiQueryService queryService;
+    private final PegawaiOwnershipGuard ownershipGuard;
     private final Validator validator;
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
@@ -34,6 +36,22 @@ public class RiwayatMutasiController {
     public ResponseEntity<PageResult<Page<RiwayatMutasiQuery>>> index(@PathVariable Long id, @Valid @ParameterObject RiwayatMutasiRequest request) {
         request.setPegawaiId(id);
         return CustomResult.page(queryService.findPage(request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List riwayat mutasi milik sendiri")
+    @GetMapping("/self")
+    public ResponseEntity<PageResult<Page<RiwayatMutasiQuery>>> indexSelf(@Valid @ParameterObject RiwayatMutasiRequest request) {
+        request.setPegawaiId(ownershipGuard.selfPegawaiId());
+        return CustomResult.page(queryService.findPage(request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Detail riwayat mutasi milik sendiri")
+    @GetMapping("/self/{id}")
+    public ResponseEntity<SingleResult<RiwayatMutasiQuery>> detailSelf(@PathVariable Long id) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiId(id));
+        return CustomResult.any(queryService.findById(id));
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")

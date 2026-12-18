@@ -109,6 +109,28 @@ Catatan: halaman admin/HRD yang mengunduh slip pegawai lain harus memakai URL `/
 - Baca data master tetap **login-only** (tanpa Permission).
 - Tulis/hapus master tetap memakai `MASTER:WRITE` / `MASTER:DELETE`.
 
+### 3.5 Data pegawai dan riwayat self-service
+
+Endpoint self dipisah dari endpoint pengelolaan (ADR-0063). Endpoint self tidak memakai `{id}` untuk list; identitas diambil dari principal.
+
+| Fungsi | URL self (login-only) | URL admin (guard Permission) |
+|--------|----------------------|------------------------------|
+| Data pegawai lengkap (Dashboard, Pengajuan Cuti) | `GET /pegawai/me` | `GET /pegawai/{id}` (`PEGAWAI:READ`) |
+| Session (layout, `statusPegawai`) | `GET /pegawai/me/session` | `GET /pegawai/{id}/session` |
+| Ringkasan | `GET /pegawai/me/ringkasan` | `GET /pegawai/{id}/ringkasan` |
+| List riwayat | `GET /kepegawaian/riwayat/{mutasi,sk,kontrak,sp}/self` | `GET /kepegawaian/riwayat/{jenis}/pegawai/{id}` (`KEPEGAWAIAN:READ`) |
+| Detail riwayat | `GET /kepegawaian/riwayat/{jenis}/self/{id}` | `GET /kepegawaian/riwayat/{jenis}/{id}` |
+| File SP | `GET /kepegawaian/riwayat/sp/self/{id}/file` | `GET /kepegawaian/riwayat/sp/{id}/file` |
+| List lampiran SK | `GET /kepegawaian/lampiran/self/list/{ref}/{refId}` | `GET /kepegawaian/lampiran/list/{ref}/{refId}` |
+| File lampiran SK | `GET /kepegawaian/lampiran/self/file/{id}` | `GET /kepegawaian/lampiran/file/{jenis}/{id}` |
+
+Catatan:
+- `GET /account/me` tetap sumber identitas login (`id` = `pegawai.id`) dan tidak berubah.
+- `/pegawai/me*` membalas `404` bila akun tidak terhubung ke data pegawai, akun `DEV`, atau `$id` non-numerik. Tampilkan "Akun ini tidak terhubung ke data pegawai" dari `404` ini, bukan dari `403`.
+- Endpoint self ber-id (`.../self/{id}`, file) membalas `404` untuk data milik pegawai lain.
+- Setelah endpoint self live, hapus workaround `resolveSelfFallback` di FE.
+- Detail lengkap: [BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md](../BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md).
+
 ---
 
 ## 4. Permission yang dihapus atau tidak berlaku
@@ -142,7 +164,8 @@ Jangan menyimpulkan "boleh akses" dari 404. Pada jalur ownership, 404 bisa berar
 - [ ] Hapus ketergantungan pada `roles` untuk show/hide (termasuk asumsi "ADMIN selalu boleh").
 - [ ] Ubah URL baca profil halaman admin/HRD ke `/admin/profil/...`.
 - [ ] Ubah URL unduh slip halaman admin/HRD ke `/penggajian/batch/master/admin/{id}/slip-gaji`.
-- [ ] Pastikan halaman self-service tetap memakai URL lama dan tampil untuk semua user yang login.
+- [ ] Pastikan halaman self-service tetap tampil untuk semua user yang login.
+- [ ] Pindahkan data pegawai sendiri ke `/pegawai/me*`; riwayat sendiri ke `/kepegawaian/riwayat/{jenis}/self*`; lampiran SK ke `/kepegawaian/lampiran/self/*`; hapus `resolveSelfFallback` setelah BE live.
 - [ ] Hapus penggunaan Permission `PROFIL:UPDATE`, `CUTI:CREATE`, `MASTER:READ`, `PENGGAJIAN_SLIP_READ`.
 - [ ] Sesuaikan menu HRD dengan 15 Permission seed (master write/delete, pegawai write/delete, kepegawaian write/delete, profil approve, cuti approve/write, penggajian read, laporan read).
 - [ ] Uji skenario:

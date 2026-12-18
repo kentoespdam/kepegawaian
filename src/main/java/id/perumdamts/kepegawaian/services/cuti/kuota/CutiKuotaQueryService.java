@@ -5,6 +5,7 @@ import id.perumdamts.kepegawaian.dto.cuti.kuota.CutiKuotaRequest;
 import id.perumdamts.kepegawaian.dto.cuti.kuota.CutiKuotaResponse;
 import id.perumdamts.kepegawaian.dto.cuti.kuota.CutiKuotaSisa;
 import id.perumdamts.kepegawaian.repositories.cuti.jooq.CutiKuotaQueryRepository;
+import id.perumdamts.kepegawaian.services.cuti.CutiOwnershipService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CutiKuotaQueryService {
     private final CutiKuotaQueryRepository queryRepository;
+    private final CutiOwnershipService ownershipService;
 
     public CutiKuotaPegawaiResponse findIndex(CutiKuotaRequest request) {
         return queryRepository.pageQueryWithPreviousYear(request);
@@ -22,6 +24,7 @@ public class CutiKuotaQueryService {
     }
 
     public CutiKuotaSisa findByPegawai(Long pegawaiId, Integer tahun) {
+        ownershipService.assertOwns(pegawaiId);
         return queryRepository.findByPegawai(pegawaiId, tahun);
     }
 }

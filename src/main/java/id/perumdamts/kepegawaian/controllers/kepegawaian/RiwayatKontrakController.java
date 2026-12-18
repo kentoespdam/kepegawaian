@@ -9,6 +9,7 @@ import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatKontrak.RiwayatKontrakQu
 import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatKontrak.RiwayatKontrakRequest;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatKontrak.RiwayatKontrakCommandService;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatKontrak.RiwayatKontrakQueryService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -26,6 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RiwayatKontrakController {
     private final RiwayatKontrakCommandService commandService;
     private final RiwayatKontrakQueryService queryService;
+    private final PegawaiOwnershipGuard ownershipGuard;
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
     @Operation(summary = "List data dengan paginasi")
@@ -33,6 +35,22 @@ public class RiwayatKontrakController {
     public ResponseEntity<PageResult<Page<RiwayatKontrakQuery>>> index(@PathVariable Long id, @Valid @ParameterObject RiwayatKontrakRequest request) {
         request.setPegawaiId(id);
         return CustomResult.page(queryService.findPage(request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List riwayat kontrak milik sendiri")
+    @GetMapping("/self")
+    public ResponseEntity<PageResult<Page<RiwayatKontrakQuery>>> indexSelf(@Valid @ParameterObject RiwayatKontrakRequest request) {
+        request.setPegawaiId(ownershipGuard.selfPegawaiId());
+        return CustomResult.page(queryService.findPage(request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Detail riwayat kontrak milik sendiri")
+    @GetMapping("/self/{id}")
+    public ResponseEntity<SingleResult<RiwayatKontrakQuery>> detailSelf(@PathVariable Long id) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiId(id));
+        return CustomResult.any(queryService.findById(id));
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")

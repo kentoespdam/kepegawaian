@@ -11,7 +11,7 @@ Referensi terkait: [FE-CONTRACT-file-endpoints.md](./FE-CONTRACT-file-endpoints.
 
 ## 1. Ringkasan Endpoint
 
-Guard: `KEPEGAWAIAN:READ` (GET), `KEPEGAWAIAN:WRITE` (POST/PUT), `KEPEGAWAIAN:DELETE` (DELETE), atau role `ADMIN`.
+Guard: `KEPEGAWAIAN:READ` (GET), `KEPEGAWAIAN:WRITE` (POST/PUT), `KEPEGAWAIAN:DELETE` (DELETE) — permission-only, tanpa cabang role (ADR-0063). Baca riwayat milik sendiri memakai endpoint self `/kepegawaian/riwayat/{jenis}/self*` (login + ownership) — lihat [BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md](../BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md).
 
 | Method & Path | Binding | Guard | DTO | Duplikat → 409 (message) |
 |---------------|---------|-------|-----|--------------------------|

@@ -3,7 +3,10 @@ package id.perumdamts.kepegawaian.services.kepegawaian.lampiran;
 import id.perumdamts.kepegawaian.dto.commons.ErrorResult;
 import id.perumdamts.kepegawaian.dto.kepegawaian.lampiran.LampiranSkQuery;
 import id.perumdamts.kepegawaian.entities.commons.EJenisSk;
+import id.perumdamts.kepegawaian.entities.kepegawaian.LampiranSk;
 import id.perumdamts.kepegawaian.exceptions.NotFoundException;
+import id.perumdamts.kepegawaian.repositories.kepegawaian.jpa.LampiranSkRepository;
+import id.perumdamts.kepegawaian.repositories.kepegawaian.jpa.RiwayatSkRepository;
 import id.perumdamts.kepegawaian.repositories.kepegawaian.jooq.LampiranSkQueryRepository;
 import id.perumdamts.kepegawaian.utils.FileUploadUtil;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LampiranSkQueryService {
     private final LampiranSkQueryRepository queryRepository;
+    private final LampiranSkRepository lampiranSkRepository;
+    private final RiwayatSkRepository riwayatSkRepository;
     private final FileUploadUtil fileUploadUtil;
 
     public List<LampiranSkQuery> getLampiran(EJenisSk jenisSk, Long refId) {
@@ -28,6 +33,17 @@ public class LampiranSkQueryService {
 
     public LampiranSkQuery getLampiranById(Long id) {
         return queryRepository.getById(id)
+                .orElseThrow(() -> new NotFoundException("Lampiran SK not found"));
+    }
+
+    public Long findOwnerPegawaiIdBySkId(Long refId) {
+        return riwayatSkRepository.findById(refId)
+                .map(r -> r.getPegawai() == null ? null : r.getPegawai().getId())
+                .orElseThrow(() -> new NotFoundException("Riwayat SK not found"));
+    }
+
+    public LampiranSk findEntityById(Long id) {
+        return lampiranSkRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Lampiran SK not found"));
     }
 

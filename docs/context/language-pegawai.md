@@ -42,6 +42,9 @@ _Keputusan baca Tabel (PegawaiTableResponse)_: query JOOQ ramping — JOIN `biod
   - Mapper: `PegawaiTableRecordMapper.mapTableResponse()`.
 _Keputusan baca Ringkasan_: satu query JOOQ proyeksi field mentah, dengan **baca tabel lintas modul langsung** — `pendidikan` (baris `is_latest=true`) dan `kartu_identitas` (difilter per **nama jenis kartu**). Semua perakitan string tetap **di Java** pada layer mapper, bukan di SQL.
 
+**Self-Service Pegawai & Riwayat**:
+Jalur baca milik sendiri tanpa parameter `{id}`: `GET /pegawai/me` (Detail), `/pegawai/me/session` (Session), `/pegawai/me/ringkasan` (Ringkasan), serta `GET /kepegawaian/riwayat/{mutasi,sk,kontrak,sp}/self` (+ `/self/{id}`, `/sp/self/{id}/file`) dan `GET /kepegawaian/lampiran/self/list/{ref}/{refId}` / `/lampiran/self/file/{id}`. Login-only + ownership: identitas dari principal (`$id` → `pegawai.id`); akun non-pegawai, `DEV`, atau data milik pegawai lain → `404`. Endpoint admin `/pegawai/{id}` dan `/kepegawaian/riwayat/{jenis}/pegawai/{id}` tetap guard `PEGAWAI:READ` / `KEPEGAWAIAN:READ`. Detail: [BE requirement self-service](../BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md).
+
 **Masa Kerja Golongan** (mkg: mkgTahun + mkgBulan):
 Lama pegawai berada pada golongan saat ini, dalam tahun + bulan. Di Ringkasan diformat jadi string "X Tahun Y Bulan".
 

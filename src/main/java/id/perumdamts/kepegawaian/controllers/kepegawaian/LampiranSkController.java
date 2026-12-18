@@ -8,8 +8,10 @@ import id.perumdamts.kepegawaian.dto.kepegawaian.lampiran.LampiranSkAcceptReques
 import id.perumdamts.kepegawaian.dto.kepegawaian.lampiran.LampiranSkPostRequest;
 import id.perumdamts.kepegawaian.dto.kepegawaian.lampiran.LampiranSkQuery;
 import id.perumdamts.kepegawaian.entities.commons.EJenisSk;
+import id.perumdamts.kepegawaian.entities.kepegawaian.LampiranSk;
 import id.perumdamts.kepegawaian.services.kepegawaian.lampiran.LampiranSkCommandService;
 import id.perumdamts.kepegawaian.services.kepegawaian.lampiran.LampiranSkQueryService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -27,12 +29,30 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class LampiranSkController {
     private final LampiranSkCommandService commandService;
     private final LampiranSkQueryService queryService;
+    private final PegawaiOwnershipGuard ownershipGuard;
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
     @Operation(summary = "Ambil list")
     @GetMapping("/list/{ref}/{refId}")
     public ResponseEntity<ListResult<LampiranSkQuery>> getList(@PathVariable EJenisSk ref, @PathVariable Long refId) {
         return CustomResult.list(queryService.getLampiran(ref, refId));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Ambil list lampiran SK milik sendiri")
+    @GetMapping("/self/list/{ref}/{refId}")
+    public ResponseEntity<ListResult<LampiranSkQuery>> getListSelf(@PathVariable EJenisSk ref, @PathVariable Long refId) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiIdBySkId(refId));
+        return CustomResult.list(queryService.getLampiran(ref, refId));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Ambil file lampiran SK milik sendiri")
+    @GetMapping("/self/file/{id}")
+    public ResponseEntity<?> getFileSelf(@PathVariable Long id) {
+        LampiranSk lampiran = queryService.findEntityById(id);
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiIdBySkId(lampiran.getRefId()));
+        return queryService.getFileLampiranById(lampiran.getRef(), id);
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")

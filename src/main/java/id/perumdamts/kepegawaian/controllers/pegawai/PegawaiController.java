@@ -7,6 +7,7 @@ import id.perumdamts.kepegawaian.dto.commons.*;
 import id.perumdamts.kepegawaian.dto.pegawai.pegawai.*;
 import id.perumdamts.kepegawaian.entities.commons.EStatusPegawai;
 import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiCommandService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiQueryService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -31,6 +32,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class PegawaiController {
     private final PegawaiQueryService queryService;
     private final PegawaiCommandService commandService;
+    private final PegawaiOwnershipGuard ownershipGuard;
     private final PegawaiProperties pegawaiProperties;
     private final Validator validator;
 
@@ -46,6 +48,27 @@ public class PegawaiController {
     @GetMapping("/list")
     public ResponseEntity<ListResult<PegawaiListResponse>> list(@ParameterObject @Valid PegawaiListRequest request) {
         return CustomResult.list(queryService.findAll(request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Detail data milik sendiri")
+    @GetMapping("/me")
+    public ResponseEntity<SingleResult<PegawaiResponseDetail>> findMe() {
+        return CustomResult.any(queryService.findById(ownershipGuard.selfPegawaiId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Session milik sendiri")
+    @GetMapping("/me/session")
+    public ResponseEntity<SingleResult<PegawaiResponseSession>> findSessionMe() {
+        return CustomResult.any(queryService.findSession(ownershipGuard.selfPegawaiId()));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Ringkasan milik sendiri")
+    @GetMapping("/me/ringkasan")
+    public ResponseEntity<SingleResult<PegawaiResponseRingkasan>> findRingkasanMe() {
+        return CustomResult.any(queryService.findRingkasan(ownershipGuard.selfPegawaiId()));
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.PEGAWAI_READ + "')")

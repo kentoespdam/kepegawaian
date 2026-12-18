@@ -4,6 +4,7 @@ import id.perumdamts.kepegawaian.dto.commons.ErrorResult;
 import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatSp.RiwayatSpQuery;
 import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatSp.RiwayatSpRequest;
 import id.perumdamts.kepegawaian.exceptions.NotFoundException;
+import id.perumdamts.kepegawaian.repositories.kepegawaian.jpa.RiwayatSpRepository;
 import id.perumdamts.kepegawaian.repositories.kepegawaian.jooq.RiwayatSpQueryRepository;
 import id.perumdamts.kepegawaian.utils.FileUploadUtil;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import java.nio.file.Path;
 @RequiredArgsConstructor
 public class RiwayatSpQueryService {
     private final RiwayatSpQueryRepository queryRepository;
+    private final RiwayatSpRepository repository;
     private final FileUploadUtil fileUploadUtil;
 
     public Page<RiwayatSpQuery> pageQuery(Long id, RiwayatSpRequest request) {
@@ -28,6 +30,12 @@ public class RiwayatSpQueryService {
 
     public RiwayatSpQuery getById(Long id) {
         return queryRepository.getById(id)
+                .orElseThrow(() -> new NotFoundException("Riwayat SP not found"));
+    }
+
+    public Long findOwnerPegawaiId(Long id) {
+        return repository.findById(id)
+                .map(r -> r.getPegawai() == null ? null : r.getPegawai().getId())
                 .orElseThrow(() -> new NotFoundException("Riwayat SP not found"));
     }
 

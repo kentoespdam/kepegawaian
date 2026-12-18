@@ -6,6 +6,7 @@ import id.perumdamts.kepegawaian.dto.commons.*;
 import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatSk.*;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatSk.RiwayatSkCommandService;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatSk.RiwayatSkQueryService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import jakarta.validation.*;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -26,6 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RiwayatSkController {
     private final RiwayatSkCommandService commandService;
     private final RiwayatSkQueryService queryService;
+    private final PegawaiOwnershipGuard ownershipGuard;
     private final Validator validator;
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
@@ -54,6 +56,21 @@ public class RiwayatSkController {
     @GetMapping("/pegawai/{id}")
     public ResponseEntity<PageResult<Page<RiwayatSkQuery>>> findByPegawaiId(@PathVariable Long id, @Valid @ParameterObject RiwayatSkRequest request) {
         return CustomResult.page(queryService.findByPegawaiId(id, request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List riwayat SK milik sendiri")
+    @GetMapping("/self")
+    public ResponseEntity<PageResult<Page<RiwayatSkQuery>>> findByPegawaiIdSelf(@Valid @ParameterObject RiwayatSkRequest request) {
+        return CustomResult.page(queryService.findByPegawaiId(ownershipGuard.selfPegawaiId(), request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Detail riwayat SK milik sendiri")
+    @GetMapping("/self/{id}")
+    public ResponseEntity<SingleResult<RiwayatSkQuery>> detailSelf(@PathVariable Long id) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiId(id));
+        return CustomResult.any(queryService.findById(id));
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_WRITE + "')")

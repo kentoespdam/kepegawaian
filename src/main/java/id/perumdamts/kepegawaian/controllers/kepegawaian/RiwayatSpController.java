@@ -9,6 +9,7 @@ import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatSp.RiwayatSpQuery;
 import id.perumdamts.kepegawaian.dto.kepegawaian.riwayatSp.RiwayatSpRequest;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatSp.RiwayatSpCommandService;
 import id.perumdamts.kepegawaian.services.kepegawaian.riwayatSp.RiwayatSpQueryService;
+import id.perumdamts.kepegawaian.services.pegawai.pegawai.PegawaiOwnershipGuard;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -27,6 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RiwayatSpController {
     private final RiwayatSpCommandService commandService;
     private final RiwayatSpQueryService queryService;
+    private final PegawaiOwnershipGuard ownershipGuard;
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
     @Operation(summary = "List data dengan paginasi")
@@ -40,6 +42,29 @@ public class RiwayatSpController {
     @GetMapping("/{id}")
     public ResponseEntity<SingleResult<RiwayatSpQuery>> detail(@PathVariable Long id) {
         return CustomResult.any(queryService.getById(id));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "List riwayat SP milik sendiri")
+    @GetMapping("/self")
+    public ResponseEntity<PageResult<Page<RiwayatSpQuery>>> indexSelf(@Valid @ParameterObject RiwayatSpRequest request) {
+        return CustomResult.page(queryService.pageQuery(ownershipGuard.selfPegawaiId(), request));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Detail riwayat SP milik sendiri")
+    @GetMapping("/self/{id}")
+    public ResponseEntity<SingleResult<RiwayatSpQuery>> detailSelf(@PathVariable Long id) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiId(id));
+        return CustomResult.any(queryService.getById(id));
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Ambil file SP milik sendiri")
+    @GetMapping("/self/{id}/file")
+    public ResponseEntity<?> getFileSelf(@PathVariable Long id) {
+        ownershipGuard.assertSelfPegawai(queryService.findOwnerPegawaiId(id));
+        return queryService.getFile(id);
     }
 
     @PreAuthorize("hasAuthority('" + AppPermission.Authority.KEPEGAWAIAN_READ + "')")
