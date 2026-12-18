@@ -37,6 +37,7 @@ out/
 ### VS Code ###
 .vscode/
 /docker/development/.env
+/docker/production/.env
 /.env.dev
 /.env
 .env.migrate

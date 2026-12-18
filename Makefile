@@ -48,7 +48,7 @@ rebuild-dev:
 	make stop-dev && make build-dev && make start-dev
 
 .PHONY: build-prod
-build-prod:
+build-prod: bootJar
 	docker compose -f ./docker/production/docker-compose.yml build
 
 .PHONY: start-prod run-prod
