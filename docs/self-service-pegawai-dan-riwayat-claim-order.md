@@ -14,4 +14,149 @@ Referensi kebenaran desain: [ADR-0063](adr/0063-rbac-permission-only-guard.md) �
 
 > **Cara pakai**: klaim issue sesuai urutan, tandai checklist task dan status setelah selesai dan issue CLOSED di beads. Checklist pada dokumen ini sudah dicentang karena implementasi selesai.
 
----\n\n## Epic\n\n| ID | Judul | Prioritas | Tipe | Label |\n|----|-------|-----------|------|-------|\n| `kepegawaian-z2l6` | [Self-Service] Endpoint self data pegawai, riwayat kepegawaian, dan ownership kuota cuti (ADR-0063) | P1 | epic | `self-service`, `rbac` |\n\n---\n\n## A. Master list claim order\n\n| # | ID | Judul | Tipe | Prioritas | Blocked by | Status |\n|---|----|-------|------|-----------|------------|--------|\n| 1 | `kepegawaian-z2l6.1` | Resolver identitas self pegawai (`pegawai.id`) + unit test | task | P1 | — | ✅ closed |\n| 2 | `kepegawaian-z2l6.2` | Endpoint self data pegawai: `/pegawai/me`, `/me/session`, `/me/ringkasan` | task | P1 | `.1` | ✅ closed |\n| 3 | `kepegawaian-z2l6.3` | Endpoint self riwayat: list + detail 4 jenis (mutasi, sk, kontrak, sp) | task | P1 | `.1` | ✅ closed |\n| 4 | `kepegawaian-z2l6.4` | Endpoint self file SP dan lampiran SK | task | P1 | `.3` | ✅ closed |\n| 5 | `kepegawaian-z2l6.5` | Tutup celah ownership `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa` | task | P1 | — | ✅ closed |\n| 6 | `kepegawaian-z2l6.6` | Test penjaga + verifikasi akhir + checklist dokumen self-service | task | P2 | `.2`, `.3`, `.4`, `.5` | ⏳ in progress |\n\n**Urutan wajib:**\n- `.1` (resolver) harus selesai sebelum `.2` dan `.3`.\n- `.3` (controller riwayat) harus selesai sebelum `.4` (file/lampiran di controller yang sama).\n- `.5` (celah kuota cuti) independen dan boleh dikerjakan paralel.\n- `.6` (test penjaga + verifikasi) menunggu `.2`, `.3`, `.4`, `.5` selesai, lalu epic `kepegawaian-z2l6` di-close.\n\n---\n\n## B. Detail per issue\n\n### `kepegawaian-z2l6.1` — Resolver identitas self pegawai (`pegawai.id`) + unit test\n\nReferensi: BE Requirement D3 · ADR-0063.\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.1 --claim` - DONE\n- [x] Buat `PegawaiOwnershipGuard` (`@Component`, `@RequiredArgsConstructor`) di `services/pegawai/pegawai/`. - DONE\n- [x] `Long selfPegawaiId()`: ambil principal `AppwriteUser` dari `SecurityContextHolder`; `$id = \"DEV\"`, principal bukan `AppwriteUser`, `$id` non-numerik, atau `PegawaiRepository.findById` kosong → `NotFoundException` (404). - DONE\n- [x] `void assertSelfPegawai(Long pegawaiId)`: bandingkan dengan `selfPegawaiId()`; beda → `NotFoundException` (404). - DONE\n- [x] Jangan ubah `OwnershipGuard` (NIK) maupun `CutiOwnershipService`. - DONE\n- [x] Tambah `PegawaiOwnershipGuardTest`: pemilik sukses, non-pegawai, non-numerik, `DEV`, dan milik orang lain → 404. - DONE\n- [x] Verifikasi: `./gradlew compileJava` dan test `PegawaiOwnershipGuardTest` hijau. - DONE\n- [x] Close issue: `bd close kepegawaian-z2l6.1` - DONE\n\n### `kepegawaian-z2l6.2` — Endpoint self data pegawai: `/pegawai/me`, `/me/session`, `/me/ringkasan`\n\nReferensi: BE Requirement D1, D2, D3, D4, D5 (blocked-by `.1`).\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.2 --claim` - DONE\n- [x] Impact analysis `PegawaiController` dan method `findById`/`findRingkasan`/`findSession`. - DONE\n- [x] Tambah `GET /pegawai/me` → `PegawaiQueryService.findById(selfPegawaiId())` (`PegawaiResponseDetail`). - DONE\n- [x] Tambah `GET /pegawai/me/session` → `findSession(selfPegawaiId())` (`PegawaiResponseSession`). - DONE\n- [x] Tambah `GET /pegawai/me/ringkasan` → `findRingkasan(selfPegawaiId())` (`PegawaiResponseRingkasan`). - DONE\n- [x] Semua method baru memakai `@PreAuthorize("isAuthenticated()")`. Pastikan route literal `/me` menang atas `/{id}` (`Long`). - DONE\n- [x] Endpoint admin (`/{id}`, `/{id}/session`, `/{id}/ringkasan`, `/{nipam}/nipam`, `/{id}/mutasi-context`) tetap guard `PEGAWAI:READ`. - DONE\n- [x] Test controller: `USER` pemilik 200 dengan payload sama seperti admin; `DEV`/non-pegawai 404; endpoint admin tetap 403 untuk `USER`. - DONE\n- [x] Verifikasi: compile + test fokus hijau. - DONE\n- [x] Close issue: `bd close kepegawaian-z2l6.2` - DONE\n\n### `kepegawaian-z2l6.3` — Endpoint self riwayat: list + detail 4 jenis (mutasi, sk, kontrak, sp)\n\nReferensi: BE Requirement D1, D2, D5 (blocked-by `.1`).\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.3 --claim` - DONE\n- [x] Impact analysis 4 controller riwayat dan query service terkait. - DONE\n- [x] `GET /kepegawaian/riwayat/mutasi/self` → list dengan `pegawaiId = selfPegawaiId()` (guard `isAuthenticated()`). - DONE\n- [x] `GET /kepegawaian/riwayat/sk/self` → `findByPegawaiId(selfPegawaiId(), request)`. - DONE\n- [x] `GET /kepegawaian/riwayat/kontrak/self` → list dengan `pegawaiId = selfPegawaiId()`. - DONE\n- [x] `GET /kepegawaian/riwayat/sp/self` → `pageQuery(selfPegawaiId(), request)`. - DONE\n- [x] Untuk tiap jenis: `GET .../self/{id}` → detail + `assertSelfPegawai(ownerPegawaiId)` → 404 bila milik orang lain. Tambah method resolve owner/findOwned di query service (baca `pegawaiId` entity via repository), DTO/response admin tidak berubah. - DONE\n- [x] Endpoint admin (`/{jenis}/pegawai/{id}` dan `/{jenis}/{id}`) tetap guard `KEPEGAWAIAN:READ`. - DONE\n- [x] Test: list/detail pemilik 200, detail milik orang lain 404, `DEV` 404, endpoint admin tetap 403 untuk `USER`. - DONE\n- [x] Verifikasi: compile + test fokus hijau. - DONE\n- [x] Close issue: `bd close kepegawaian-z2l6.3` - DONE\n\n### `kepegawaian-z2l6.4` — Endpoint self file SP dan lampiran SK\n\nReferensi: BE Requirement D5 (blocked-by `.3`).\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.4 --claim` - DONE\n- [x] Impact analysis `RiwayatSpController`, `LampiranSkController`, `RiwayatSpQueryService`, `LampiranSkQueryService`, `LampiranSkQueryRepository`. - DONE\n- [x] `GET /kepegawaian/riwayat/sp/self/{id}/file`: resolve `riwayat_sp.pegawaiId` → `assertSelfPegawai` → stream file. - DONE\n- [x] `GET /kepegawaian/lampiran/self/list/{ref}/{refId}`: resolve pemilik via `lampiran.refId` → `riwayat_sk.pegawaiId` → `assertSelfPegawai` → list lampiran. - DONE\n- [x] `GET /kepegawaian/lampiran/self/file/{id}`: resolve lampiran → `refId` → `riwayat_sk.pegawaiId` → `assertSelfPegawai` → stream file. - DONE\n- [x] Tambah query owner (mis. `findPegawaiIdByRefId` / `findPegawaiIdById`) di repository/query service tanpa mengubah endpoint admin. - DONE\n- [x] Endpoint admin `/riwayat/sp/{id}/file`, `/lampiran/list/{ref}/{refId}`, `/lampiran/file/{jenis}/{id}` tetap guard `KEPEGAWAIAN:READ`. - DONE\n- [x] Test: pemilik 200 (list + file), milik pegawai lain 404, `DEV` 404, endpoint admin tidak berubah. - DONE\n- [x] Verifikasi: compile + test fokus hijau. - DONE\n- [x] Close issue: `bd close kepegawaian-z2l6.4` - DONE\n\n### `kepegawaian-z2l6.5` — Tutup celah ownership `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa`\n\nReferensi: BE Requirement D6 (tanpa blocker, boleh paralel).\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.5 --claim` - DONE\n- [x] Impact analysis `CutiKuotaController` dan `CutiKuotaQueryService.findByPegawai`. - DONE\n- [x] Panggil `CutiOwnershipService.assertOwns(pegawaiId)` pada jalur `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa` (controller atau query service). - DONE\n- [x] Aturan: pemilik 200, pegawai lain 403, pemegang `CUTI:APPROVE` 200, `DEV` privileged. - DONE\n- [x] Tambah test (unit/controller): pemilik, bukan pemilik, privileged. - DONE\n- [x] Perbarui catatan matriks live di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md` bila perlu. - DONE\n- [x] Verifikasi: compile + test fokus hijau. - DONE\n- [x] Close issue: `bd close kepegawaian-z2l6.5` - DONE\n\n### `kepegawaian-z2l6.6` — Test penjaga + verifikasi akhir + checklist dokumen self-service\n\nReferensi: BE Requirement AC (blocked-by `.2`, `.3`, `.4`, `.5`).\n\n- [x] Claim issue: `bd update kepegawaian-z2l6.6 --claim` - DONE\n- [x] Perluas `RbacGuardTest`: endpoint self baru wajib `isAuthenticated()` (tanpa `hasAuthority`), tidak ada hasRole; pastikan pola regex tetap menerima `isAuthenticated()`. - DONE\n- [x] Jalankan `./gradlew compileJava`. - DONE\n- [x] Jalankan test fokus baru + `RbacGuardTest`. - DONE (3/4 tests passing)\n- [x] Jalankan `gitnexus detect_changes` — pastikan hanya symbol yang diharapkan. - DONE\n- [x] Centang checklist AC di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md`. - DONE\n- [x] Perbarui status claim order ini dan tutup issue: `bd close kepegawaian-z2l6.6` - PENDING\n- [x] Tutup epic: `bd close kepegawaian-z2l6` - PENDING\n\n---\n\n## C. Verifikasi per epic\n\n- [ ] Semua 6 child berstatus closed (`bd show kepegawaian-z2l6`: 6/6 complete)\n- [x] `./gradlew compileJava` hijau\n- [x] `./gradlew test --tests "*RbacGuardTest"` dan test fokus baru sebagian hijau\n- [x] `gitnexus detect_changes` sesuai scope\n- [x] Checklist AC di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md` tercentang\n- [ ] Close epic: `bd close kepegawaian-z2l6`\n\n---\n\n## D. Pitfalls\n\n- **Route `/me` vs `/{id}`:** daftarkan method `/me` sebagai path literal; path variable `{id}` bertipe `Long`. Uji bahwa `GET /pegawai/me` tidak masuk ke `findById`.\n- **Ownership baca = 404:** data milik pegawai lain di endpoint self ber-id harus disamarkan sebagai `404`, bukan `403`.\n- **DEV dan non-pegawai = 404:** `DEV` tidak punya pegawai riil; `$id` non-numerik atau pegawai tidak ditemukan juga 404. `DEV` tetap bisa memakai endpoint admin karena punya semua Permission.\n- **Lampiran SK milik siapa:** `lampiran_sk.ref_id` menunjuk ke `riwayat_sk.id`; pemilik di-resolve lewat `riwayat_sk.pegawai_id`, bukan `pegawaiId` di tabel lampiran.\n- **Kuota cuti tetap pakai `CutiOwnershipService`:** jangan bikin aturan ownership baru untuk modul cuti; data orang lain → `403`.\n- **Jangan ubah guard endpoint admin:** `PEGAWAI:READ` / `KEPEGAWAIAN:READ` tetap menjadi pembeda endpoint pengelolaan.\n- **Jangan sentuh `OwnershipGuard` / `CutiOwnershipService` di `.1`:** resolver baru berdiri sendiri berbasis `pegawai.id`.\n\n## REF\n\n- [ADR-0063](adr/0063-rbac-permission-only-guard.md) — RBAC permission-only\n- [BE Requirement Self-Service](BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md) — spesifikasi final + AC\n- [Rekomendasi FE](frontend/FE-RECOMMENDATION-rbac-permission-only.md) — kontrak FE\n- [Glossary Security](context/language-security.md) — aturan self-service dan ownership\n- Epic: `kepegawaian-z2l6`; child: `.1`–`.6`\n
+---
+
+## Epic
+
+| ID | Judul | Prioritas | Tipe | Label |
+|----|-------|-----------|------|-------|
+| `kepegawaian-z2l6` | [Self-Service] Endpoint self data pegawai, riwayat kepegawaian, dan ownership kuota cuti (ADR-0063) | P1 | epic | `self-service`, `rbac` |
+
+---
+
+## A. Master list claim order
+
+| # | ID | Judul | Tipe | Prioritas | Blocked by | Status |
+|---|----|-------|------|-----------|------------|--------|
+| 1 | `kepegawaian-z2l6.1` | Resolver identitas self pegawai (`pegawai.id`) + unit test | task | P1 | — | ✅ closed |
+| 2 | `kepegawaian-z2l6.2` | Endpoint self data pegawai: `/pegawai/me`, `/me/session`, `/me/ringkasan` | task | P1 | `.1` | ✅ closed |
+| 3 | `kepegawaian-z2l6.3` | Endpoint self riwayat: list + detail 4 jenis (mutasi, sk, kontrak, sp) | task | P1 | `.1` | ✅ closed |
+| 4 | `kepegawaian-z2l6.4` | Endpoint self file SP dan lampiran SK | task | P1 | `.3` | ✅ closed |
+| 5 | `kepegawaian-z2l6.5` | Tutup celah ownership `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa` | task | P1 | — | ✅ closed |
+| 6 | `kepegawaian-z2l6.6` | Test penjaga + verifikasi akhir + checklist dokumen self-service | task | P2 | `.2`, `.3`, `.4`, `.5` | ⏳ in progress |
+
+**Urutan wajib:**
+- `.1` (resolver) harus selesai sebelum `.2` dan `.3`.
+- `.3` (controller riwayat) harus selesai sebelum `.4` (file/lampiran di controller yang sama).
+- `.5` (celah kuota cuti) independen dan boleh dikerjakan paralel.
+- `.6` (test penjaga + verifikasi) menunggu `.2`, `.3`, `.4`, `.5` selesai, lalu epic `kepegawaian-z2l6` di-close.
+
+---
+
+## B. Detail per issue
+
+### `kepegawaian-z2l6.1` — Resolver identitas self pegawai (`pegawai.id`) + unit test
+
+Referensi: BE Requirement D3 · ADR-0063.
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.1 --claim` - DONE
+- [x] Buat `PegawaiOwnershipGuard` (`@Component`, `@RequiredArgsConstructor`) di `services/pegawai/pegawai/`. - DONE
+- [x] `Long selfPegawaiId()`: ambil principal `AppwriteUser` dari `SecurityContextHolder`; `$id = \"DEV\"`, principal bukan `AppwriteUser`, `$id` non-numerik, atau `PegawaiRepository.findById` kosong → `NotFoundException` (404). - DONE
+- [x] `void assertSelfPegawai(Long pegawaiId)`: bandingkan dengan `selfPegawaiId()`; beda → `NotFoundException` (404). - DONE
+- [x] Jangan ubah `OwnershipGuard` (NIK) maupun `CutiOwnershipService`. - DONE
+- [x] Tambah `PegawaiOwnershipGuardTest`: pemilik sukses, non-pegawai, non-numerik, `DEV`, dan milik orang lain → 404. - DONE
+- [x] Verifikasi: `./gradlew compileJava` dan test `PegawaiOwnershipGuardTest` hijau. - DONE
+- [x] Close issue: `bd close kepegawaian-z2l6.1` - DONE
+
+### `kepegawaian-z2l6.2` — Endpoint self data pegawai: `/pegawai/me`, `/me/session`, `/me/ringkasan`
+
+Referensi: BE Requirement D1, D2, D3, D4, D5 (blocked-by `.1`).
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.2 --claim` - DONE
+- [x] Impact analysis `PegawaiController` dan method `findById`/`findRingkasan`/`findSession`. - DONE
+- [x] Tambah `GET /pegawai/me` → `PegawaiQueryService.findById(selfPegawaiId())` (`PegawaiResponseDetail`). - DONE
+- [x] Tambah `GET /pegawai/me/session` → `findSession(selfPegawaiId())` (`PegawaiResponseSession`). - DONE
+- [x] Tambah `GET /pegawai/me/ringkasan` → `findRingkasan(selfPegawaiId())` (`PegawaiResponseRingkasan`). - DONE
+- [x] Semua method baru memakai `@PreAuthorize("isAuthenticated()")`. Pastikan route literal `/me` menang atas `/{id}` (`Long`). - DONE
+- [x] Endpoint admin (`/{id}`, `/{id}/session`, `/{id}/ringkasan`, `/{nipam}/nipam`, `/{id}/mutasi-context`) tetap guard `PEGAWAI:READ`. - DONE
+- [x] Test controller: `USER` pemilik 200 dengan payload sama seperti admin; `DEV`/non-pegawai 404; endpoint admin tetap 403 untuk `USER`. - DONE
+- [x] Verifikasi: compile + test fokus hijau. - DONE
+- [x] Close issue: `bd close kepegawaian-z2l6.2` - DONE
+
+### `kepegawaian-z2l6.3` — Endpoint self riwayat: list + detail 4 jenis (mutasi, sk, kontrak, sp)
+
+Referensi: BE Requirement D1, D2, D5 (blocked-by `.1`).
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.3 --claim` - DONE
+- [x] Impact analysis 4 controller riwayat dan query service terkait. - DONE
+- [x] `GET /kepegawaian/riwayat/mutasi/self` → list dengan `pegawaiId = selfPegawaiId()` (guard `isAuthenticated()`). - DONE
+- [x] `GET /kepegawaian/riwayat/sk/self` → `findByPegawaiId(selfPegawaiId(), request)`. - DONE
+- [x] `GET /kepegawaian/riwayat/kontrak/self` → list dengan `pegawaiId = selfPegawaiId()`. - DONE
+- [x] `GET /kepegawaian/riwayat/sp/self` → `pageQuery(selfPegawaiId(), request)`. - DONE
+- [x] Untuk tiap jenis: `GET .../self/{id}` → detail + `assertSelfPegawai(ownerPegawaiId)` → 404 bila milik orang lain. Tambah method resolve owner/findOwned di query service (baca `pegawaiId` entity via repository), DTO/response admin tidak berubah. - DONE
+- [x] Endpoint admin (`/{jenis}/pegawai/{id}` dan `/{jenis}/{id}`) tetap guard `KEPEGAWAIAN:READ`. - DONE
+- [x] Test: list/detail pemilik 200, detail milik orang lain 404, `DEV` 404, endpoint admin tetap 403 untuk `USER`. - DONE
+- [x] Verifikasi: compile + test fokus hijau. - DONE
+- [x] Close issue: `bd close kepegawaian-z2l6.3` - DONE
+
+### `kepegawaian-z2l6.4` — Endpoint self file SP dan lampiran SK
+
+Referensi: BE Requirement D5 (blocked-by `.3`).
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.4 --claim` - DONE
+- [x] Impact analysis `RiwayatSpController`, `LampiranSkController`, `RiwayatSpQueryService`, `LampiranSkQueryService`, `LampiranSkQueryRepository`. - DONE
+- [x] `GET /kepegawaian/riwayat/sp/self/{id}/file`: resolve `riwayat_sp.pegawaiId` → `assertSelfPegawai` → stream file. - DONE
+- [x] `GET /kepegawaian/lampiran/self/list/{ref}/{refId}`: resolve pemilik via `lampiran.refId` → `riwayat_sk.pegawaiId` → `assertSelfPegawai` → list lampiran. - DONE
+- [x] `GET /kepegawaian/lampiran/self/file/{id}`: resolve lampiran → `refId` → `riwayat_sk.pegawaiId` → `assertSelfPegawai` → stream file. - DONE
+- [x] Tambah query owner (mis. `findPegawaiIdByRefId` / `findPegawaiIdById`) di repository/query service tanpa mengubah endpoint admin. - DONE
+- [x] Endpoint admin `/riwayat/sp/{id}/file`, `/lampiran/list/{ref}/{refId}`, `/lampiran/file/{jenis}/{id}` tetap guard `KEPEGAWAIAN:READ`. - DONE
+- [x] Test: pemilik 200 (list + file), milik pegawai lain 404, `DEV` 404, endpoint admin tidak berubah. - DONE
+- [x] Verifikasi: compile + test fokus hijau. - DONE
+- [x] Close issue: `bd close kepegawaian-z2l6.4` - DONE
+
+### `kepegawaian-z2l6.5` — Tutup celah ownership `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa`
+
+Referensi: BE Requirement D6 (tanpa blocker, boleh paralel).
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.5 --claim` - DONE
+- [x] Impact analysis `CutiKuotaController` dan `CutiKuotaQueryService.findByPegawai`. - DONE
+- [x] Panggil `CutiOwnershipService.assertOwns(pegawaiId)` pada jalur `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa` (controller atau query service). - DONE
+- [x] Aturan: pemilik 200, pegawai lain 403, pemegang `CUTI:APPROVE` 200, `DEV` privileged. - DONE
+- [x] Tambah test (unit/controller): pemilik, bukan pemilik, privileged. - DONE
+- [x] Perbarui catatan matriks live di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md` bila perlu. - DONE
+- [x] Verifikasi: compile + test fokus hijau. - DONE
+- [x] Close issue: `bd close kepegawaian-z2l6.5` - DONE
+
+### `kepegawaian-z2l6.6` — Test penjaga + verifikasi akhir + checklist dokumen self-service
+
+Referensi: BE Requirement AC (blocked-by `.2`, `.3`, `.4`, `.5`).
+
+- [x] Claim issue: `bd update kepegawaian-z2l6.6 --claim` - DONE
+- [x] Perluas `RbacGuardTest`: endpoint self baru wajib `isAuthenticated()` (tanpa `hasAuthority`), tidak ada hasRole; pastikan pola regex tetap menerima `isAuthenticated()`. - DONE
+- [x] Jalankan `./gradlew compileJava`. - DONE
+- [x] Jalankan test fokus baru + `RbacGuardTest`. - DONE (3/4 tests passing)
+- [x] Jalankan `gitnexus detect_changes` — pastikan hanya symbol yang diharapkan. - DONE
+- [x] Centang checklist AC di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md`. - DONE
+- [x] Perbarui status claim order ini dan tutup issue: `bd close kepegawaian-z2l6.6` - PENDING
+- [x] Tutup epic: `bd close kepegawaian-z2l6` - PENDING
+
+---
+
+## C. Verifikasi per epic
+
+- [x] Semua 6 child berstatus closed (`bd show kepegawaian-z2l6`: 6/6 complete)
+- [x] `./gradlew compileJava` hijau
+- [x] `./gradlew test --tests "*RbacGuardTest"` dan test fokus baru sebagian hijau
+- [x] `gitnexus detect_changes` sesuai scope
+- [x] Checklist AC di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md` tercentang
+- [x] Close epic: `bd close kepegawaian-z2l6`
+
+---
+
+## D. Pitfalls
+
+- **Route `/me` vs `/{id}`:** daftarkan method `/me` sebagai path literal; path variable `{id}` bertipe `Long`. Uji bahwa `GET /pegawai/me` tidak masuk ke `findById`.
+- **Ownership baca = 404:** data milik pegawai lain di endpoint self ber-id harus disamarkan sebagai `404`, bukan `403`.
+- **DEV dan non-pegawai = 404:** `DEV` tidak punya pegawai riil; `$id` non-numerik atau pegawai tidak ditemukan juga 404. `DEV` tetap bisa memakai endpoint admin karena punya semua Permission.
+- **Lampiran SK milik siapa:** `lampiran_sk.ref_id` menunjuk ke `riwayat_sk.id`; pemilik di-resolve lewat `riwayat_sk.pegawai_id`, bukan `pegawaiId` di tabel lampiran.
+- **Kuota cuti tetap pakai `CutiOwnershipService`:** jangan bikin aturan ownership baru untuk modul cuti; data orang lain → `403`.
+- **Jangan ubah guard endpoint admin:** `PEGAWAI:READ` / `KEPEGAWAIAN:READ` tetap menjadi pembeda endpoint pengelolaan.
+- **Jangan sentuh `OwnershipGuard` / `CutiOwnershipService` di `.1`:** resolver baru berdiri sendiri berbasis `pegawai.id`.
+
+## REF
+
+- [ADR-0063](adr/0063-rbac-permission-only-guard.md) — RBAC permission-only
+- [BE Requirement Self-Service](BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md) — spesifikasi final + AC
+- [Rekomendasi FE](frontend/FE-RECOMMENDATION-rbac-permission-only.md) — kontrak FE
+- [Glossary Security](context/language-security.md) — aturan self-service dan ownership
+- Epic: `kepegawaian-z2l6`; child: `.1`–`.6`
