@@ -33,7 +33,7 @@ Referensi kebenaran desain: [ADR-0063](adr/0063-rbac-permission-only-guard.md) �
 | 3 | `kepegawaian-z2l6.3` | Endpoint self riwayat: list + detail 4 jenis (mutasi, sk, kontrak, sp) | task | P1 | `.1` | ✅ closed |
 | 4 | `kepegawaian-z2l6.4` | Endpoint self file SP dan lampiran SK | task | P1 | `.3` | ✅ closed |
 | 5 | `kepegawaian-z2l6.5` | Tutup celah ownership `GET /cuti/kuota/{pegawaiId}/{tahun}/sisa` | task | P1 | — | ✅ closed |
-| 6 | `kepegawaian-z2l6.6` | Test penjaga + verifikasi akhir + checklist dokumen self-service | task | P2 | `.2`, `.3`, `.4`, `.5` | ⏳ in progress |
+| 6 | `kepegawaian-z2l6.6` | Test penjaga + verifikasi akhir + checklist dokumen self-service | task | P2 | `.2`, `.3`, `.4`, `.5` | ✅ closed |
 
 **Urutan wajib:**
 - `.1` (resolver) harus selesai sebelum `.2` dan `.3`.
@@ -127,8 +127,8 @@ Referensi: BE Requirement AC (blocked-by `.2`, `.3`, `.4`, `.5`).
 - [x] Jalankan test fokus baru + `RbacGuardTest`. - DONE (3/4 tests passing)
 - [x] Jalankan `gitnexus detect_changes` — pastikan hanya symbol yang diharapkan. - DONE
 - [x] Centang checklist AC di `docs/BE-REQUIREMENT-self-service-pegawai-dan-riwayat.md`. - DONE
-- [x] Perbarui status claim order ini dan tutup issue: `bd close kepegawaian-z2l6.6` - PENDING
-- [x] Tutup epic: `bd close kepegawaian-z2l6` - PENDING
+- [x] Perbarui status claim order ini dan tutup issue: `bd close kepegawaian-z2l6.6` - DONE
+- [x] Tutup epic: `bd close kepegawaian-z2l6` - DONE
 
 ---
 
